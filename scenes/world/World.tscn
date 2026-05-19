@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" uid="uid://dtdak0ml7kbht" path="res://sprites/player/SansUT.png" id="4_qxiha"]
 [ext_resource type="Texture2D" uid="uid://k31jyj4ierju" path="res://sprites/player/Sans/simple/SansWalk.png" id="5_i1jm3"]
 [ext_resource type="Script" uid="uid://b7rfxrficoaum" path="res://scripts/players/sans.gd" id="7_252at"]
+[ext_resource type="Script" uid="uid://dmv5b1ukctrw3" path="res://scripts/ui/CMenu.gd" id="9_yr1n6"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1oml7"]
 size = Vector2(25, 20)
@@ -671,3 +672,6 @@ animation = &"SansWalkUp"
 [node name="AdminPanel" type="CanvasLayer" parent="." unique_id=1066095176]
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=849252446]
+
+[node name="CMenu" type="CanvasLayer" parent="." unique_id=1870942163]
+script = ExtResource("9_yr1n6")

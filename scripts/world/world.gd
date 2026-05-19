@@ -36,7 +36,7 @@ func _input(event: InputEvent) -> void:
 			GameManager.switch_controlled_player()
 
 
-ыfunc _refresh_admin() -> void:
+func _refresh_admin() -> void:
 	if admin_label == null:
 		return
 
