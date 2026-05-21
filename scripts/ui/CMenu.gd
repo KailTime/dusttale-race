@@ -1,162 +1,89 @@
-# CMenu.gd — Undertale-style side menu
-# HOW TO ADD TO YOUR GAME:
-#   1. In World.tscn, add a new child node: CanvasLayer (name it "CMenu")
-#   2. Attach this script to it
-#   3. Done — no other setup needed
+# CMenu.gd — Undertale-style menu
+# Two boxes: left = options, right = content
+# Arrow keys navigate, Z confirms, X closes
+
 
 extends CanvasLayer
 
-# ── Font path — put DeterminationMono.otf in res://fonts/ ──
+# ── Font ──
 const FONT_PATH = "res://fonts/DeterminationMono.otf"
 
-# ── Colors (Undertale palette) ──
-const COLOR_BG        = Color(0.04, 0.04, 0.04)   # near-black
-const COLOR_BORDER    = Color(1.0,  1.0,  1.0)    # white border
-const COLOR_TEXT      = Color(1.0,  1.0,  1.0)    # white text
-const COLOR_TEXT_DIM  = Color(0.6,  0.6,  0.6)    # grey
-const COLOR_YELLOW    = Color(1.0,  0.92, 0.016)  # Undertale yellow (selected)
-const COLOR_RED       = Color(1.0,  0.2,  0.2)    # danger / break soul
-const COLOR_BLUE      = Color(0.2,  0.6,  1.0)    # Sans color
-
-# ── Layout ──
-const PANEL_WIDTH  = 280
-const PANEL_HEIGHT = 400
-const MARGIN       = 16
-const SLIDE_SPEED  = 0.18   # seconds to open/close
+# ── Colors ──
+const C_BG     = Color(0.04, 0.04, 0.04)
+const C_BORDER = Color(1.0,  1.0,  1.0)
+const C_WHITE  = Color(1.0,  1.0,  1.0)
+const C_YELLOW = Color(1.0,  0.92, 0.016)
+const C_DIM    = Color(0.55, 0.55, 0.55)
+const C_BLUE   = Color(0.4,  0.7,  1.0)
+const C_RED    = Color(1.0,  0.3,  0.3)
 
 # ── State ──
-var is_open:        bool = false
-var current_player: String = "human"   # "human" or "sans"
-var current_tab:    int  = 0           # 0=STAT  1=ITEM
-var selected_item:  int  = 0           # for inventory cursor
+var is_open:        bool   = false
+var current_player: String = "human"
+var cursor:         int    = 0     # which option is highlighted
+var right_open:     bool   = false # is right box showing
 
-# ── Nodes built in _ready ──
-var panel:          Panel
-var tween:          Tween
-var font:           FontFile
+var font: FontFile = null
 
-# Content labels
-var lbl_name:       Label
-var lbl_lv:         Label
-var lbl_hp:         Label
-var lbl_exp:        Label
-var lbl_next:       Label
-var lbl_extra:      Label   # stamina/stress for Sans
-var lbl_weapon:     Label
-var lbl_armor:      Label
-
-# Tab buttons
-var btn_stat:       Button
-var btn_item:       Button
-
-# Action button
-var btn_action:     Button  # BREAK SOUL / REST
-
-# Inventory container
-var inv_container:  VBoxContainer
-var inv_cursor:     int = 0
+# ── Node refs ──
+var left_box:   Panel
+var right_box:  Panel
+var option_labels: Array = []   # the three left-box labels
+var right_content: VBoxContainer
 
 
 # ════════════════════════════════════════════
-#  READY — build everything in code
+#  Menu options per player
+# ════════════════════════════════════════════
+func _get_options() -> Array:
+	if current_player == "human":
+		return ["ITEM", "STAT", "BREAK\nSOUL"]
+	else:
+		return ["ITEM", "STAT", "REST"]
+
+
+# ════════════════════════════════════════════
+#  READY
 # ════════════════════════════════════════════
 func _ready() -> void:
 	add_to_group("hud")
 	layer = 5
 
-	# Load font if available
 	if ResourceLoader.exists(FONT_PATH):
 		font = load(FONT_PATH)
 
-	# ── Root panel ──
-	panel = Panel.new()
-	panel.custom_minimum_size = Vector2(PANEL_WIDTH, PANEL_HEIGHT)
-	panel.position = Vector2(-PANEL_WIDTH - 10, 60)   # hidden off-screen left
+	# ── Left box ──
+	left_box = _make_panel(Vector2(130, 180))
+	left_box.position = Vector2(20, 80)
+	left_box.visible = false
+	add_child(left_box)
 
-	# Style — black with white border
-	var style = StyleBoxFlat.new()
-	style.bg_color = COLOR_BG
-	style.border_color = COLOR_BORDER
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(0)
-	panel.add_theme_stylebox_override("panel", style)
-	add_child(panel)
+	var vbox = VBoxContainer.new()
+	vbox.position = Vector2(16, 16)
+	vbox.add_theme_constant_override("separation", 18)
+	left_box.add_child(vbox)
 
-	# ── Tab row ──
-	var tab_row = HBoxContainer.new()
-	tab_row.position = Vector2(MARGIN, MARGIN)
-	tab_row.add_theme_constant_override("separation", 24)
-	panel.add_child(tab_row)
+	for i in 3:
+		var lbl = _make_label("", 18)
+		option_labels.append(lbl)
+		vbox.add_child(lbl)
 
-	btn_stat = _make_tab_button("STAT")
-	btn_item = _make_tab_button("ITEM")
-	tab_row.add_child(btn_stat)
-	tab_row.add_child(btn_item)
-	btn_stat.pressed.connect(func(): _set_tab(0))
-	btn_item.pressed.connect(func(): _set_tab(1))
+	# ── Right box ──
+	right_box = _make_panel(Vector2(380, 340))
+	right_box.position = Vector2(165, 40)
+	right_box.visible = false
+	add_child(right_box)
 
-	# ── Divider line ──
-	var divider = ColorRect.new()
-	divider.color = COLOR_BORDER
-	divider.size = Vector2(PANEL_WIDTH - MARGIN * 2, 2)
-	divider.position = Vector2(MARGIN, 48)
-	panel.add_child(divider)
+	right_content = VBoxContainer.new()
+	right_content.position = Vector2(20, 20)
+	right_content.add_theme_constant_override("separation", 10)
+	right_box.add_child(right_content)
 
-	# ── STAT content ──
-	var stat_box = VBoxContainer.new()
-	stat_box.name = "StatBox"
-	stat_box.position = Vector2(MARGIN, 60)
-	stat_box.add_theme_constant_override("separation", 6)
-	panel.add_child(stat_box)
-
-	lbl_name   = _make_label("", 20, COLOR_YELLOW)
-	lbl_lv     = _make_label("")
-	lbl_hp     = _make_label("")
-	lbl_exp    = _make_label("")
-	lbl_next   = _make_label("")
-	lbl_extra  = _make_label("", 14, COLOR_BLUE)
-	lbl_weapon = _make_label("", 14, COLOR_TEXT_DIM)
-	lbl_armor  = _make_label("", 14, COLOR_TEXT_DIM)
-
-	for lbl in [lbl_name, lbl_lv, lbl_hp, lbl_exp, lbl_next, lbl_extra, lbl_weapon, lbl_armor]:
-		stat_box.add_child(lbl)
-
-	# Spacer
-	var spacer = Control.new()
-	spacer.custom_minimum_size = Vector2(0, 12)
-	stat_box.add_child(spacer)
-
-	# Action button (BREAK SOUL / REST)
-	btn_action = Button.new()
-	btn_action.custom_minimum_size = Vector2(PANEL_WIDTH - MARGIN * 2, 36)
-	_style_action_button(btn_action, COLOR_RED)
-	btn_action.pressed.connect(_on_action_pressed)
-	stat_box.add_child(btn_action)
-
-	# ── ITEM content ──
-	var item_box = VBoxContainer.new()
-	item_box.name = "ItemBox"
-	item_box.position = Vector2(MARGIN, 60)
-	item_box.add_theme_constant_override("separation", 8)
-	panel.add_child(item_box)
-
-	var item_header = _make_label("ITEM", 16, COLOR_YELLOW)
-	item_box.add_child(item_header)
-
-	inv_container = VBoxContainer.new()
-	inv_container.add_theme_constant_override("separation", 4)
-	item_box.add_child(inv_container)
-
-	# Connect to GameManager
-	GameManager.state_changed.connect(_refresh)
-	GameManager.player_switched.connect(_on_player_switched)
-
-	_set_tab(0)
-	_refresh()
+	GameManager.state_changed.connect(_refresh_right)
 
 
 # ════════════════════════════════════════════
-#  OPEN / CLOSE
+#  OPEN / CLOSE  (called by player scripts)
 # ════════════════════════════════════════════
 func toggle_human_menu(open: bool) -> void:
 	current_player = "human"
@@ -168,81 +95,141 @@ func toggle_sans_menu(open: bool) -> void:
 
 func _set_open(open: bool) -> void:
 	is_open = open
-	_refresh()
-
-	if tween:
-		tween.kill()
-	tween = create_tween()
-	tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-
-	var target_x = 10.0 if open else -PANEL_WIDTH - 10.0
-	tween.tween_property(panel, "position:x", target_x, SLIDE_SPEED)
+	cursor = 0
+	right_open = false
+	right_box.visible = false
+	left_box.visible = open
+	if open:
+		_refresh_left()
 
 
 # ════════════════════════════════════════════
-#  TABS
+#  INPUT  — keyboard navigation
 # ════════════════════════════════════════════
-func _set_tab(tab: int) -> void:
-	current_tab = tab
-
-	# Highlight active tab
-	_set_tab_active(btn_stat, tab == 0)
-	_set_tab_active(btn_item, tab == 1)
-
-	# Show/hide content
-	panel.get_node("StatBox").visible = (tab == 0)
-	panel.get_node("ItemBox").visible = (tab == 1)
-
-	if tab == 1:
-		_refresh_inventory()
-
-
-# ════════════════════════════════════════════
-#  REFRESH — update all labels from GameManager
-# ════════════════════════════════════════════
-func _refresh() -> void:
+func _process(_delta: float) -> void:
 	if not is_open:
 		return
 
+	# Close with X
+	if Input.is_action_just_pressed("run"):   # X key = run action
+		if right_open:
+			right_open = false
+			right_box.visible = false
+		else:
+			# close whole menu
+			_set_open(false)
+			_notify_player_close()
+		return
+
+	# Navigate left box
+	if not right_open:
+		var options = _get_options()
+		if Input.is_action_just_pressed("ui_down"):
+			cursor = (cursor + 1) % options.size()
+			_refresh_left()
+		if Input.is_action_just_pressed("ui_up"):
+			cursor = (cursor - 1 + options.size()) % options.size()
+			_refresh_left()
+
+	# Confirm with Z
+	if Input.is_action_just_pressed("interact"):
+		_confirm()
+
+
+func _confirm() -> void:
+	var options = _get_options()
+	var selected = options[cursor]
+
+	match selected:
+		"ITEM":
+			right_open = true
+			right_box.visible = true
+			_show_items()
+
+		"STAT":
+			right_open = true
+			right_box.visible = true
+			_show_stats()
+
+		"BREAK\nSOUL":
+			# Human reset
+			if not GameManager.has_save:
+				_show_message("No save point\nreached yet.")
+				return
+			_set_open(false)
+			_notify_player_close()
+			GameManager.reset_to_save()
+
+		"REST":
+			# Sans rest toggle
+			_set_open(false)
+			_notify_player_close()
+			var sans = get_tree().root.get_node_or_null("World/Players/Sans")
+			if sans and sans.has_method("_toggle_rest"):
+				sans._toggle_rest()
+
+
+# ════════════════════════════════════════════
+#  LEFT BOX — option labels with cursor
+# ════════════════════════════════════════════
+func _refresh_left() -> void:
+	var options = _get_options()
+	for i in option_labels.size():
+		var lbl: Label = option_labels[i]
+		if i < options.size():
+			lbl.text = options[i]
+			lbl.add_theme_color_override(
+				"font_color",
+				C_YELLOW if i == cursor else C_WHITE
+			)
+		else:
+			lbl.text = ""
+
+
+# ════════════════════════════════════════════
+#  RIGHT BOX CONTENT
+# ════════════════════════════════════════════
+func _clear_right() -> void:
+	for child in right_content.get_children():
+		child.queue_free()
+
+func _show_stats() -> void:
+	_clear_right()
 	if current_player == "human":
 		var h = GameManager.get_human()
-		lbl_name.text   = "* Chara"
-		lbl_lv.text     = "LV   %d" % h["lv"]
-		lbl_hp.text     = "HP   %d / %d" % [h["hp"], h["hp_max"]]
-		lbl_exp.text    = "EXP  %d" % h["exp"]
-		lbl_next.text   = "NEXT %d" % h["exp_next"]
-		lbl_extra.text  = ""
-		lbl_weapon.text = "WEAPON: Knife"
-		lbl_armor.text  = "ARMOR:  Locket"
-		btn_action.text = "BREAK SOUL"
-		_style_action_button(btn_action, COLOR_RED)
-		lbl_extra.visible = false
-
+		_add_line('"%s"' % "Chara", 20, C_YELLOW)
+		_add_spacer(2)
+		_add_line("LV  %d" % h["lv"])
+		_add_line("HP  %d / %d" % [h["hp"], h["hp_max"]])
+		_add_spacer(2)
+		_add_line("AT  10 (1)", 16, C_WHITE)
+		_add_line("DF  10 (0)", 16, C_WHITE)
+		_add_spacer(2)
+		_add_line("EXP:   %d" % h["exp"])
+		_add_line("NEXT:  %d" % h["exp_next"])
+		_add_spacer(2)
+		_add_line("WEAPON: Knife",  15, C_DIM)
+		_add_line("ARMOR:  Locket", 15, C_DIM)
 	else:
 		var s = GameManager.get_sans()
-		lbl_name.text   = "* Sans"
-		lbl_lv.text     = "LV   %d" % s["lv"]
-		lbl_hp.text     = "HP   %d / %d" % [s["hp"], s["hp_max"]]
-		lbl_exp.text    = "EXP  %d" % s["exp"]
-		lbl_next.text   = "NEXT %d" % s["exp_next"]
-		lbl_extra.visible = true
-		lbl_extra.text  = (
-			"STAMINA  %.0f / %.0f\nSTRESS   %.0f / %.0f" %
-			[s["stamina"], s["stamina_max"], s["stress"], s["stress_max"]]
-		)
-		lbl_weapon.text = "WEAPON: Blaster"
-		lbl_armor.text  = "ARMOR:  Jacket"
-		btn_action.text = "REST"
-		_style_action_button(btn_action, COLOR_BLUE)
-		lbl_extra.visible = true
+		_add_line('"Sans"', 20, C_YELLOW)
+		_add_spacer(2)
+		_add_line("LV  %d" % s["lv"])
+		_add_line("HP  %d / %d" % [s["hp"], s["hp_max"]])
+		_add_spacer(2)
+		_add_line("EXP:   %d" % s["exp"])
+		_add_line("NEXT:  %d" % s["exp_next"])
+		_add_spacer(2)
+		_add_line("STAMINA  %.0f / %.0f" % [s["stamina"], s["stamina_max"]], 15, C_BLUE)
+		_add_line("STRESS   %.0f / %.0f" % [s["stress"],  s["stress_max"]],  15, C_RED)
+		_add_spacer(2)
+		_add_line("WEAPON: Blaster", 15, C_DIM)
+		_add_line("ARMOR:  Jacket",  15, C_DIM)
 
-	if current_tab == 1:
-		_refresh_inventory()
-
-
-func _refresh_inventory() -> void:
-	for child in inv_container.get_children():
-		child.queue_free()
+func _show_items() -> void:
+	_clear_right()
+	_add_line("ITEM", 18, C_YELLOW)
+	_add_spacer(6)
 
 	var items: Array = []
 	if current_player == "human":
@@ -251,89 +238,61 @@ func _refresh_inventory() -> void:
 		items = GameManager.get_sans().get("inventory", [])
 
 	if items.is_empty():
-		var empty_lbl = _make_label("  — Empty —", 14, COLOR_TEXT_DIM)
-		inv_container.add_child(empty_lbl)
-		return
-
-	for i in items.size():
-		var row = _make_label(("  > " if i == inv_cursor else "    ") + items[i], 14)
-		inv_container.add_child(row)
-
-
-# ════════════════════════════════════════════
-#  ACTION BUTTONS
-# ════════════════════════════════════════════
-func _on_action_pressed() -> void:
-	if current_player == "human":
-		# BREAK SOUL = reset to last save
-		if not GameManager.has_save:
-			print("[CMenu] No save yet.")
-			return
-		_set_open(false)
-		# Notify Human to close menu
-		var human = get_tree().root.get_node_or_null("World/Players/Human")
-		if human:
-			human.menu_open = false
-		GameManager.reset_to_save()
+		_add_line("— Empty —", 15, C_DIM)
 	else:
-		# REST = toggle Sans resting
-		_set_open(false)
-		var sans = get_tree().root.get_node_or_null("World/Players/Sans")
-		if sans and sans.has_method("_toggle_rest"):
-			sans.menu_open = false
-			sans._toggle_rest()
+		for item in items:
+			_add_line("  * " + item)
 
+func _show_message(msg: String) -> void:
+	right_open = true
+	right_box.visible = true
+	_clear_right()
+	_add_line(msg, 16, C_WHITE)
 
-func _on_player_switched() -> void:
-	# If menu was open for wrong player, close it
-	if is_open:
-		_set_open(false)
+func _refresh_right() -> void:
+	if not right_open:
+		return
+	var options = _get_options()
+	match options[cursor]:
+		"STAT": _show_stats()
+		"ITEM": _show_items()
 
 
 # ════════════════════════════════════════════
-#  HELPERS — build styled nodes
+#  HELPERS
 # ════════════════════════════════════════════
-func _make_label(text: String, size: int = 15, color: Color = COLOR_TEXT) -> Label:
+func _notify_player_close() -> void:
+	# Tell the current player their menu is closed
+	if current_player == "human":
+		var h = get_tree().root.get_node_or_null("World/Players/Human")
+		if h: h.menu_open = false
+	else:
+		var s = get_tree().root.get_node_or_null("World/Players/Sans")
+		if s: s.menu_open = false
+
+func _make_panel(size: Vector2) -> Panel:
+	var p = Panel.new()
+	p.custom_minimum_size = size
+	var style = StyleBoxFlat.new()
+	style.bg_color = C_BG
+	style.border_color = C_BORDER
+	style.set_border_width_all(3)
+	p.add_theme_stylebox_override("panel", style)
+	return p
+
+func _make_label(text: String, size: int = 16, color: Color = C_WHITE) -> Label:
 	var lbl = Label.new()
 	lbl.text = text
-	lbl.add_theme_color_override("font_color", color)
 	lbl.add_theme_font_size_override("font_size", size)
+	lbl.add_theme_color_override("font_color", color)
 	if font:
 		lbl.add_theme_font_override("font", font)
 	return lbl
 
+func _add_line(text: String, size: int = 16, color: Color = C_WHITE) -> void:
+	right_content.add_child(_make_label(text, size, color))
 
-func _make_tab_button(text: String) -> Button:
-	var btn = Button.new()
-	btn.text = text
-	btn.flat = true
-	btn.add_theme_color_override("font_color", COLOR_TEXT_DIM)
-	btn.add_theme_color_override("font_hover_color", COLOR_TEXT)
-	btn.add_theme_font_size_override("font_size", 15)
-	if font:
-		btn.add_theme_font_override("font", btn.get_theme_font("font"))
-	return btn
-
-
-func _set_tab_active(btn: Button, active: bool) -> void:
-	btn.add_theme_color_override(
-		"font_color",
-		COLOR_YELLOW if active else COLOR_TEXT_DIM
-	)
-
-
-func _style_action_button(btn: Button, color: Color) -> void:
-	var style = StyleBoxFlat.new()
-	style.bg_color = Color(color.r * 0.3, color.g * 0.3, color.b * 0.3)
-	style.border_color = color
-	style.set_border_width_all(2)
-	btn.add_theme_stylebox_override("normal", style)
-
-	var style_hover = style.duplicate()
-	style_hover.bg_color = Color(color.r * 0.5, color.g * 0.5, color.b * 0.5)
-	btn.add_theme_stylebox_override("hover", style_hover)
-
-	btn.add_theme_color_override("font_color", color)
-	btn.add_theme_font_size_override("font_size", 16)
-	if font:
-		btn.add_theme_font_override("font", font)
+func _add_spacer(height: int) -> void:
+	var s = Control.new()
+	s.custom_minimum_size = Vector2(0, height)
+	right_content.add_child(s)

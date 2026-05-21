@@ -11,7 +11,7 @@
 [ext_resource type="Script" uid="uid://dmv5b1ukctrw3" path="res://scripts/ui/CMenu.gd" id="9_yr1n6"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1oml7"]
-size = Vector2(25, 20)
+size = Vector2(22, 22)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_37kl0"]
 atlas = ExtResource("1_5qbjp")
@@ -633,7 +633,7 @@ script = ExtResource("1_qh0kd")
 script = ExtResource("1_gbddb")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Players/Human" unique_id=926035753]
-position = Vector2(31.5, 12)
+position = Vector2(-56, 85)
 shape = SubResource("RectangleShape2D_1oml7")
 
 [node name="Sprite2D" type="Sprite2D" parent="Players/Human" unique_id=1131522697]
@@ -649,6 +649,7 @@ sprite_frames = SubResource("SpriteFrames_6eebf")
 animation = &"Endy_Walk_Down"
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Players/Human" unique_id=1714774352]
+position = Vector2(-56, 77)
 sprite_frames = SubResource("SpriteFrames_qh0kd")
 animation = &"FriskRunDown"
 
@@ -656,7 +657,7 @@ animation = &"FriskRunDown"
 script = ExtResource("7_252at")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Players/Sans" unique_id=1738009026]
-position = Vector2(31.5, 12)
+position = Vector2(-58, 40)
 shape = SubResource("RectangleShape2D_1oml7")
 
 [node name="Sprite2D" type="Sprite2D" parent="Players/Sans" unique_id=2125112060]
@@ -666,6 +667,7 @@ region_enabled = true
 region_rect = Rect2(0, 3, 27, 43)
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Players/Sans" unique_id=1834435234]
+position = Vector2(-58, 35)
 sprite_frames = SubResource("SpriteFrames_ekb8v")
 animation = &"SansWalkUp"
 
