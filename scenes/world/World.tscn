@@ -611,22 +611,6 @@ script = ExtResource("1_qh0kd")
 
 [node name="RoomContainer" type="Node2D" parent="." unique_id=743864164]
 
-[node name="Room_01" type="Node2D" parent="RoomContainer" unique_id=1372079793]
-
-[node name="TileMapLayer" type="TileMapLayer" parent="RoomContainer/Room_01" unique_id=735554273]
-
-[node name="Objects" type="Node2D" parent="RoomContainer/Room_01" unique_id=1247301815]
-
-[node name="Door_North" type="Area2D" parent="RoomContainer/Room_01/Objects" unique_id=1148964350]
-
-[node name="Chest_01" type="Area2D" parent="RoomContainer/Room_01/Objects" unique_id=1123663586]
-
-[node name="SavePoint" type="Area2D" parent="RoomContainer/Room_01/Objects" unique_id=2020376459]
-
-[node name="MonsterSpawns" type="Node2D" parent="RoomContainer/Room_01" unique_id=1173090247]
-
-[node name="Spawn_01" type="Marker2D" parent="RoomContainer/Room_01/MonsterSpawns" unique_id=1855919142]
-
 [node name="Players" type="Node2D" parent="." unique_id=557304861]
 
 [node name="Human" type="CharacterBody2D" parent="Players" unique_id=861395823]
@@ -653,6 +637,9 @@ position = Vector2(-56, 77)
 sprite_frames = SubResource("SpriteFrames_qh0kd")
 animation = &"FriskRunDown"
 
+[node name="Camera2D" type="Camera2D" parent="Players/Human" unique_id=480425622]
+zoom = Vector2(2, 2)
+
 [node name="Sans" type="CharacterBody2D" parent="Players" unique_id=650513703]
 script = ExtResource("7_252at")
 
@@ -670,6 +657,9 @@ region_rect = Rect2(0, 3, 27, 43)
 position = Vector2(-58, 35)
 sprite_frames = SubResource("SpriteFrames_ekb8v")
 animation = &"SansWalkUp"
+
+[node name="Camera2D" type="Camera2D" parent="Players/Sans" unique_id=1160629142]
+zoom = Vector2(2, 2)
 
 [node name="AdminPanel" type="CanvasLayer" parent="." unique_id=1066095176]
 

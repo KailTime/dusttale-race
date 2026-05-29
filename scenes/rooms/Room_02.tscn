@@ -1,0 +1,56 @@
+[gd_scene format=3 uid="uid://gdk0o2n5cxxc"]
+
+[ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="1_37k4q"]
+[ext_resource type="Texture2D" uid="uid://bj02g7ogbec45" path="res://sprites/ruins/ruins_seconds.png" id="1_dmh8q"]
+[ext_resource type="Script" uid="uid://4ktvw4iv4vl6" path="res://scripts/objects/chest.gd" id="2_dmh8q"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_nxcgc"]
+size = Vector2(41.25, 11.125)
+
+[node name="Room02" type="Node2D" unique_id=1562573624]
+position = Vector2(25, 23)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=620522805]
+position = Vector2(522, 306)
+texture = ExtResource("1_dmh8q")
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=548637067]
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=1290020304]
+position = Vector2(39, 132)
+
+[node name="SpawnSans" type="Marker2D" parent="SpawnPoints" unique_id=983235303]
+position = Vector2(486, 255)
+
+[node name="SpawnFromRoom01" type="Marker2D" parent="SpawnPoints" unique_id=2143530766]
+position = Vector2(483, 314)
+
+[node name="Objects" type="Node2D" parent="." unique_id=344818999]
+position = Vector2(-184, 96)
+
+[node name="Door_ToRoom01" type="Area2D" parent="Objects" unique_id=1547604775]
+position = Vector2(386, 48)
+script = ExtResource("1_37k4q")
+target_room = "Room_01"
+spawn_name = "SpawnFromRoom02"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom01" unique_id=1898796]
+position = Vector2(319, 313.5625)
+shape = SubResource("RectangleShape2D_nxcgc")
+
+[node name="Chest_01" type="Area2D" parent="Objects" unique_id=30172816]
+position = Vector2(146, -21)
+script = ExtResource("2_dmh8q")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Chest_01" unique_id=1749971986]
+
+[node name="SavePoint" type="Area2D" parent="Objects" unique_id=1146978141]
+position = Vector2(111, 36)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/SavePoint" unique_id=2112929576]
+
+[node name="MonsterSpawns" type="Node2D" parent="." unique_id=1633444764]
+position = Vector2(-73, 385)
+
+[node name="Spawn_01" type="Marker2D" parent="MonsterSpawns" unique_id=713407846]
+position = Vector2(1, -5)
