@@ -4,6 +4,10 @@
 [ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="2_door"]
 [ext_resource type="Texture2D" uid="uid://bo6fo07vkgtn1" path="res://sprites/ruins/rooms/21_web_room.png" id="bg_room"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/VegetoidNPC.tscn" id="mon_vegetoid"]
+
+[ext_resource type="PackedScene" path="res://scenes/objects/ItemPickup.tscn" id="it_pickup"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(12, 44)
 
@@ -56,3 +60,10 @@ door_direction = "west"
 shape = SubResource("DoorShape0")
 
 [node name="MonsterSpawns" type="Node2D" parent="." unique_id=1160250932]
+
+[node name="Vegetoid_1" parent="Objects" instance=ExtResource("mon_vegetoid")]
+position = Vector2(256, 115)
+
+[node name="Pickup_SpiderShawl" parent="Objects" instance=ExtResource("it_pickup")]
+position = Vector2(155, 100)
+item_id = "spider_shawl"

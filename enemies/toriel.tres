@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_data.gd" id="1_data"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/toriel/battle/toriel.png" id="body"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/toriel/attacks/fire_0.png" id="b0"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/toriel/attacks/fire_1.png" id="b1"]
+
+[resource]
+script = ExtResource("1_data")
+name = "Ториэль"
+max_hp = 90
+attack = 6
+defense = 2
+exp_reward = 50
+gold_reward = 0
+no_flee = true
+death_text = "* Ториэль: Ох... ты сильнее, чем я думала...\n* Ториэль: Будь... осторожен..."
+death_text_sans = "* Ториэль: Ты... не такой... каким себя считаешь...\n* Ториэль: Береги... ребёнка..."
+sprite = ExtResource("body")
+battle_scale = 1.6
+act_options = Array[String](["Check", "Поговорить"])
+check_description = "Хранительница Руин. Не хочет драться. Будет."
+check_description_sans = "...она знает."
+encounter_text = "Ториэль преграждает путь!"
+speech_quotes = Array[String](["..."])
+spared_quote = "...Иди."
+sans_meet_text = "* Ториэль стоит у двери дома.\n* Ториэль: Я знаю, что ты сделал."
+bullet_textures = Array[Texture2D]([ExtResource("b0"), ExtResource("b1")])
+attack_style = "rain"
+bullet_count = 10

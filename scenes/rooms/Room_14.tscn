@@ -4,6 +4,10 @@
 [ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="2_door"]
 [ext_resource type="Texture2D" uid="uid://dnp22kyr2j4p3" path="res://sprites/ruins/rooms/14_lower_room.png" id="bg_room"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/MoldsmalNPC.tscn" id="mon_moldsmal"]
+
+[ext_resource type="PackedScene" path="res://scenes/objects/ItemPickup.tscn" id="it_pickup"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(44, 12)
 
@@ -68,3 +72,10 @@ door_direction = "north"
 shape = SubResource("DoorShape0")
 
 [node name="MonsterSpawns" type="Node2D" parent="." unique_id=1796072925]
+
+[node name="Moldsmal_1" parent="Objects" instance=ExtResource("mon_moldsmal")]
+position = Vector2(215, 142)
+
+[node name="Pickup_Ribbon" parent="Objects" instance=ExtResource("it_pickup")]
+position = Vector2(38, 138)
+item_id = "ribbon"

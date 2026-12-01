@@ -5,6 +5,9 @@
 [ext_resource type="Texture2D" uid="uid://dqe0yqu4fgjte" path="res://sprites/ruins/rooms/16_window_hall.png" id="bg_room"]
 [ext_resource type="Script" path="res://scripts/objects/fall_hole.gd" id="fall_hole"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/LooxNPC.tscn" id="mon_loox"]
+[ext_resource type="PackedScene" path="res://scenes/objects/FroggitNPC.tscn" id="mon_froggit"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(12, 44)
 
@@ -114,3 +117,9 @@ position = Vector2(564, 171)
 shape = SubResource("FallHoleShape4")
 
 [node name="MonsterSpawns" type="Node2D" parent="." unique_id=712833382]
+
+[node name="Loox_1" parent="Objects" instance=ExtResource("mon_loox")]
+position = Vector2(356, 140)
+
+[node name="Froggit_2" parent="Objects" instance=ExtResource("mon_froggit")]
+position = Vector2(446, 241)

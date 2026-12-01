@@ -4,6 +4,9 @@
 [ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
 [ext_resource type="Texture2D" path="res://sprites/ruins/rooms/40_crossroad.png" id="bg_room"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/MoldsmalNPC.tscn" id="mon_moldsmal"]
+[ext_resource type="PackedScene" path="res://scenes/objects/LooxNPC.tscn" id="mon_loox"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(12, 44)
 
@@ -85,3 +88,9 @@ door_direction = "north"
 shape = SubResource("DoorShape2")
 
 [node name="MonsterSpawns" type="Node2D" parent="."]
+
+[node name="Moldsmal_1" parent="Objects" instance=ExtResource("mon_moldsmal")]
+position = Vector2(336, 268)
+
+[node name="Loox_2" parent="Objects" instance=ExtResource("mon_loox")]
+position = Vector2(253, 299)

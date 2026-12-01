@@ -4,6 +4,9 @@
 [ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="2_door"]
 [ext_resource type="Texture2D" uid="uid://1mnj25laq521" path="res://sprites/ruins/rooms/10_long_hall.png" id="bg_room"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/FroggitNPC.tscn" id="mon_froggit"]
+[ext_resource type="PackedScene" path="res://scenes/objects/WhimsunNPC.tscn" id="mon_whimsun"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(12, 44)
 
@@ -69,3 +72,9 @@ door_direction = "east"
 shape = SubResource("DoorShape1")
 
 [node name="MonsterSpawns" type="Node2D" parent="." unique_id=1477601782]
+
+[node name="Froggit_1" parent="Objects" instance=ExtResource("mon_froggit")]
+position = Vector2(1070, 135)
+
+[node name="Whimsun_2" parent="Objects" instance=ExtResource("mon_whimsun")]
+position = Vector2(848, 140)

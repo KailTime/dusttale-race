@@ -4,6 +4,9 @@
 [ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
 [ext_resource type="Texture2D" path="res://sprites/ruins/rooms/41_balcony_castle.png" id="bg_room"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/ItemPickup.tscn" id="it_pickup"]
+[ext_resource type="Texture2D" path="res://sprites/objects/ruins/toy_knife_floor.png" id="it_tex"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(44, 12)
 
@@ -53,3 +56,8 @@ door_direction = "south"
 shape = SubResource("DoorShape0")
 
 [node name="MonsterSpawns" type="Node2D" parent="."]
+
+[node name="Pickup_Knife" parent="Objects" instance=ExtResource("it_pickup")]
+position = Vector2(51, 194)
+item_id = "knife"
+texture = ExtResource("it_tex")

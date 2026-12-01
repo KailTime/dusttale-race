@@ -71,6 +71,10 @@ battle_test={
 ]
 }
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://localization/ui.en.translation", "res://localization/ui.ru.translation")
+
 [layer_names]
 
 2d_physics/layer_1="world (walls, floors — tilemap collision)"

@@ -56,6 +56,16 @@ const PVP_BOX_SIZE := Vector2(340, 200)
 # Data & Participants
 var enemy_data: EnemyData
 var active_monsters: Array[BaseMonster] = []
+# ── Several monsters at once (setup_battle makes the first, add_foe the others) ──
+# Each: {data, hp, max_hp, monster, sprite, head, spareable, state ("in"/"dead"/"spared"), node}.
+# enemy_data / enemy_hp / enemy_sprite / enemy_head / is_spareable always hold the one
+# being targeted (foe_index); _focus() swaps them. All foes still "in" attack each turn.
+var foes: Array[Dictionary] = []
+var foe_index := 0
+var _pick_target_for := ""        # "fight" / "act": the menu lists the targets
+var _target_ids: Array = []
+var _target_chosen := false
+const FOE_SPACING := 210.0
 var active_monster: BaseMonster:
 	get:
 		return active_monsters[0] if active_monsters.size() > 0 else null
@@ -227,6 +237,9 @@ func setup_battle(player_stats: Dictionary, p_enemy: EnemyData, p_is_human: bool
 	var monster_cell = BaseMonster.create_for_enemy(enemy_data)
 	monster_cell.setup(enemy_data)
 	active_monsters.append(monster_cell)
+	foes = [{"data": enemy_data, "hp": enemy_hp, "max_hp": enemy_max_hp, "monster": monster_cell,
+		"sprite": enemy_sprite, "head": null, "spareable": false, "state": "in", "node": null}]
+	foe_index = 0
 			
 	if is_human:
 		player_hp = player_stats.get("hp", 20)
@@ -488,9 +501,9 @@ func _build_ui() -> void:
 	
 	# Sans Battle Portrait (indicates tired face / condition)
 	sans_portrait = Sprite2D.new()
-	sans_portrait.texture = sans_head_normal_tex
+	sans_portrait.texture = SansFaces.tex("normal")
 	sans_portrait.position = Vector2(412, 526)   # between the name and the HP bar, clear of "1 / 1"
-	sans_portrait.scale = Vector2(0.7, 0.7)
+	sans_portrait.scale = Vector2(0.65, 0.65)
 	sans_portrait.visible = false
 	add_child(sans_portrait)
 	
@@ -631,11 +644,7 @@ func _update_hud() -> void:
 	if not is_human:
 		stamina_bar.max_value = sans_stamina_max
 		stamina_bar.value = sans_stamina
-		if is_instance_valid(sans_portrait):
-			if is_moment_of_repetition or sans_stamina <= 33.33:
-				sans_portrait.texture = sans_head_tired_tex
-			else:
-				sans_portrait.texture = sans_head_normal_tex
+		_refresh_sans_face()
 
 # The HP bar is as long as MAX HP (GameManager.hp_bar_width); the numbers follow it, and
 # what stands to the right (series / stamina) moves on only if the bar reaches it.
@@ -655,8 +664,7 @@ func _activate_moment_of_repetition() -> void:
 	if is_instance_valid(stamina_bar):
 		stamina_bar.modulate = Color(0.4, 0.8, 1.0)
 	
-	if is_instance_valid(sans_portrait):
-		sans_portrait.texture = sans_head_tired_tex
+	_refresh_sans_face()
 	if is_instance_valid(sans_battle_actor):
 		sans_battle_actor.set_tired(true)
 		
@@ -691,6 +699,8 @@ func _play_standard_battle_music() -> void:
 
 func _process(delta: float) -> void:
 	_handle_idle_animation(delta)
+	if not is_human and is_instance_valid(sans_portrait) and sans_portrait.visible:
+		_idle_face_tick(delta)
 	
 	if i_frame_timer > 0.0:
 		i_frame_timer -= delta
@@ -734,6 +744,15 @@ func _sway_head(delta: float) -> void:
 
 func _handle_idle_animation(delta: float) -> void:
 	_sway_head(delta)
+	if foes.size() > 1:
+		enemy_idle_timer += delta
+		if enemy_idle_timer >= 0.55:
+			enemy_idle_timer = 0.0
+			enemy_idle_frame = 1 - enemy_idle_frame
+			for f in foes:
+				if f["data"].sprite_frame2 and is_instance_valid(f["sprite"]):
+					f["sprite"].texture = f["data"].sprite_frame2 if enemy_idle_frame == 1 else f["data"].sprite
+		return
 	if not enemy_data or not enemy_data.sprite_frame2: return
 	enemy_idle_timer += delta
 	if enemy_idle_timer >= 0.55:
@@ -767,6 +786,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		BattlePhase.VICTORY:
 			if event.is_action_pressed("interact") or event.keycode == KEY_Z:
 				_finish_battle_with_outcome(current_outcome)
+		BattlePhase.DODGE_PHASE:
+			if event.physical_keycode in [KEY_X, KEY_SHIFT]:
+				_sans_blink()
 
 func _input_main_menu(event: InputEvent) -> void:
 	if current_phase == BattlePhase.WAITING_FOR_OPPONENT or (is_pvp_multiplayer and not is_my_pvp_turn):
@@ -808,6 +830,9 @@ func _open_sub_fight() -> void:
 	if is_pvp:
 		_start_pvp_round(player_key)
 		return
+	if _multi() and not _target_chosen:
+		_open_target_list("fight")
+		return
 	current_phase = BattlePhase.SUB_MENU_FIGHT
 	if is_human:
 		sub_options = [enemy_data.name if enemy_data else "Froggit"]
@@ -817,6 +842,9 @@ func _open_sub_fight() -> void:
 	_render_sub_options()
 
 func _open_sub_act() -> void:
+	if _multi() and not _target_chosen and not _jamal_mode():
+		_open_target_list("act")
+		return
 	current_phase = BattlePhase.SUB_MENU_ACT
 	if _jamal_mode():
 		sub_options = JAMAL_MODE_ACTS[player_key].keys()   # each side has its own list
@@ -850,7 +878,7 @@ func _open_sub_mercy() -> void:
 		return
 	current_phase = BattlePhase.SUB_MENU_MERCY
 	# The Jamal fight has nowhere to run to: mercy (from both) or to the end.
-	sub_options = ["Пощада (Spare)"] if _jamal_mode() else ["Пощада (Spare)", "Сбежать (Flee)"]
+	sub_options = ["Пощада (Spare)"] if (_jamal_mode() or (enemy_data and enemy_data.no_flee)) else ["Пощада (Spare)", "Сбежать (Flee)"]
 	sub_cursor = 0
 	_render_sub_options()
 
@@ -949,6 +977,7 @@ func _input_sub_menu(event: InputEvent) -> void:
 		_confirm_sub_menu()
 
 func _back_to_main_menu() -> void:
+	_pick_target_for = ""
 	current_phase = BattlePhase.MAIN_MENU
 	sans_act_category = ""
 	for lbl in sub_labels: lbl.visible = false
@@ -956,6 +985,21 @@ func _back_to_main_menu() -> void:
 	_refresh_main_menu()
 
 func _confirm_sub_menu() -> void:
+	if _pick_target_for != "":
+		var kind := _pick_target_for
+		_pick_target_for = ""
+		_focus(_target_ids[sub_cursor])
+		_target_chosen = true
+		if kind == "fight":
+			if is_human:
+				sans_chose_fight = false
+				_start_attack_minigame()
+			else:
+				_open_sub_fight()
+		else:
+			_open_sub_act()
+		_target_chosen = false
+		return
 	match current_phase:
 		BattlePhase.SUB_MENU_FIGHT:
 			if is_human:
@@ -1054,7 +1098,7 @@ func _finish_sans_strike(hits: int) -> void:
 
 # ── Human's series ──
 func _combo_enabled() -> bool:
-	return is_human and not is_pvp
+	return is_human and not is_pvp and not (enemy_data and enemy_data.training)
 
 func _combo() -> int:
 	return int(GameManager.world_state.get("human", {}).get("combo", 0))
@@ -1127,6 +1171,7 @@ func _confirm_sans_fight_choice() -> void:
 			GameManager.use_stamina(SANS_KNIFE_COST)
 			_update_hud()
 			sans_knife_attack = true
+			flash_sans_face("serious", 2.0)
 			_start_attack_minigame()   # the same timing bar as the Human's
 		3: # Форсаж
 			_execute_sans_overdrive()
@@ -1190,7 +1235,48 @@ const SANS_BARRAGE_FIRST := 0.4     # seconds into the dodge before the first ci
 const SANS_BARRAGE_SLOT := 1.4      # seconds from one circle to the next
 const SANS_BARRAGE_DODGE_TIME := 8.0  # the dodge lasts long enough for all five
 
+# ── Sans's face in the corner (SansFaces) ──
+# His state picks it (stamina, stress); a moment of something else on top: a blue eye
+# while he attacks, worry when a hit costs him stamina, serious after a kill, and now
+# and then a wink / a look aside while he thinks in the menu.
+var _face_flash := ""
+var _face_flash_until := 0
+var _idle_face_in := 4.0
+
+func _sans_face() -> String:
+	if _face_flash != "" and Time.get_ticks_msec() < _face_flash_until:
+		return _face_flash
+	if is_moment_of_repetition:
+		return "closed"
+	var stress: float = GameManager.world_state["sans"].get("stress", 0.0)
+	return SansFaces.mood(sans_stamina / maxf(1.0, sans_stamina_max), stress)
+
+
+func _refresh_sans_face() -> void:
+	if is_instance_valid(sans_portrait):
+		sans_portrait.texture = SansFaces.tex(_sans_face())
+
+
+func flash_sans_face(face: String, seconds: float) -> void:
+	if is_human:
+		return
+	_face_flash = face
+	_face_flash_until = Time.get_ticks_msec() + int(seconds * 1000.0)
+	_refresh_sans_face()
+	get_tree().create_timer(seconds + 0.05).timeout.connect(_refresh_sans_face)
+
+
+func _idle_face_tick(delta: float) -> void:
+	if current_phase != BattlePhase.MAIN_MENU or _sans_face() != "normal":
+		return
+	_idle_face_in -= delta
+	if _idle_face_in <= 0.0:
+		_idle_face_in = randf_range(4.0, 8.0)
+		flash_sans_face(SansFaces.IDLE_LOOKS.pick_random(), 0.7)
+
+
 func _execute_sans_fight_bones() -> void:
+	flash_sans_face("blue_eye", 2.5)
 	for lbl in sub_labels: lbl.visible = false
 	soul_node.visible = false
 	flavor_label.visible = false
@@ -1303,6 +1389,7 @@ const SANS_BLASTER_TICKS := 10       # hits of 1 while the beam holds
 const SANS_BLASTER_TICK_GAP := 0.08
 
 func _execute_sans_gaster_blaster() -> void:
+	flash_sans_face("blue_eye", 2.5)
 	if sans_stamina < 12.5:
 		_show_dialogue_result("* Недостаточно сил для призыва Бластера!\n* (Нужно минимум 12.5 стамины)")
 		return
@@ -1401,6 +1488,7 @@ func _force_overdrive_kill() -> void:
 
 
 func _execute_sans_overdrive() -> void:
+	flash_sans_face("blue_eye", 6.0)
 	if sans_stamina < 5.0:
 		_show_dialogue_result("* Санс слишком истощён для Форсажа!\n* Сил совсем не осталось.")
 		return
@@ -1755,10 +1843,22 @@ func _execute_mercy_choice() -> void:
 	if sub_cursor == 0 and _jamal_mode():
 		_offer_jamal_spare()
 		return
+	if sub_cursor == 0 and _multi():
+		_spare_all_ready()
+		return
 	if sub_cursor == 0:
 		# Spare
 		if is_spareable:
 			_spare_battle()
+			return
+		# the monster may answer MERCY itself (Toriel: her own words every try)
+		var res: Dictionary = active_monster.on_mercy_attempt(self, is_human) if (active_monster and active_monster.has_method("on_mercy_attempt")) else {}
+		if not res.is_empty():
+			is_spareable = res.get("spareable", false)
+			last_action_type = "act"
+			last_act_name = "Пощада"
+			last_act_text = res["text"]
+			_show_dialogue_result(last_act_text)
 		else:
 			var e_name = enemy_data.name if enemy_data else "Враг"
 			last_action_type = "act"
@@ -1884,6 +1984,8 @@ func _move_soul(delta: float) -> void:
 			Input.get_action_strength("ui_down") - Input.get_action_strength("ui_up")
 		).normalized()
 		
+		if dir != Vector2.ZERO:
+			_last_soul_dir = dir
 		var speed = current_soul_speed
 		soul_node.velocity = dir * speed
 		soul_node.move_and_slide()
@@ -1906,6 +2008,51 @@ func _move_soul(delta: float) -> void:
 		var hi = bg_box.position + bg_box.size - Vector2(12, 12)
 		soul_node.position = blue_soul.step(soul_node.position, lo, hi, input, current_soul_speed, delta)
 
+# ── Sans's teleport: X (or Shift) — the soul jumps where the arrows point ──
+# (no arrows held: the way it moved last). Costs stamina; a moment untouchable.
+const SANS_BLINK_DISTANCE := 52.0
+const SANS_BLINK_COST := 6.0
+const SANS_BLINK_COOLDOWN := 0.3
+const SANS_BLINK_SAFE := 0.15
+var _last_soul_dir := Vector2.UP
+var _blink_ready_at := 0
+
+
+func _sans_blink() -> void:
+	if is_human or GameManager.secret_jamal or is_blue_soul or is_slamming:
+		return
+	if Time.get_ticks_msec() < _blink_ready_at or sans_stamina < SANS_BLINK_COST:
+		return
+	var dir := Vector2(
+		Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left"),
+		Input.get_action_strength("ui_down") - Input.get_action_strength("ui_up")).normalized()
+	if dir == Vector2.ZERO:
+		dir = _last_soul_dir
+	var from: Vector2 = soul_node.position
+	var lo := bg_box.position + Vector2(12, 12)
+	var hi := bg_box.position + bg_box.size - Vector2(12, 12)
+	soul_node.position = (from + dir * SANS_BLINK_DISTANCE).clamp(lo, hi)
+	sans_stamina = maxf(0.0, sans_stamina - SANS_BLINK_COST)
+	GameManager.use_stamina(SANS_BLINK_COST)
+	_update_hud()
+	_blink_ready_at = Time.get_ticks_msec() + int(SANS_BLINK_COOLDOWN * 1000.0)
+	i_frame_timer = maxf(i_frame_timer, SANS_BLINK_SAFE)
+	# a pale-blue ghost where the soul was
+	var spr := soul_node.get_node_or_null("Sprite") as Sprite2D
+	if spr:
+		var ghost := Sprite2D.new()
+		ghost.texture = spr.texture
+		ghost.hframes = spr.hframes
+		ghost.frame = spr.frame
+		ghost.position = from
+		ghost.z_index = soul_node.z_index - 1
+		ghost.modulate = Color(0.55, 0.85, 1.0, 0.7)
+		add_child(ghost)
+		var tw := ghost.create_tween()
+		tw.tween_property(ghost, "modulate:a", 0.0, 0.3)
+		tw.tween_callback(ghost.queue_free)
+
+
 func set_blue_soul(enabled: bool, dir: int = 0) -> void:
 	is_blue_soul = enabled
 	blue_gravity_dir = dir
@@ -1922,7 +2069,6 @@ func set_blue_soul(enabled: bool, dir: int = 0) -> void:
 		else:
 			spr.modulate = Color.WHITE
 			spr.rotation = 0.0
-	_show_floating_text("СИНЯЯ ДУША" if is_blue_soul else "КРАСНАЯ ДУША", Color(0.3, 0.6, 1.0) if is_blue_soul else Color(1.0, 0.3, 0.3))
 
 func apply_blue_soul_gravity_dir(dir: int) -> void:
 	blue_gravity_dir = dir
@@ -1988,6 +2134,7 @@ func _on_soul_hit() -> void:
 		if sans_stamina >= dodge_cost:
 			sans_stamina = max(0.0, sans_stamina - dodge_cost)
 			GameManager.use_stamina(dodge_cost)
+			flash_sans_face("worried", 0.8)
 			_show_soul_miss()
 			_update_hud()
 		else:
@@ -2072,6 +2219,8 @@ func _win_battle() -> void:
 	if _jamal_mode():
 		_end_jamal_mode(is_human)  # I won: if I'm the Human, the Human won
 		return
+	if _foe_down_fight_on():
+		return
 	current_phase = BattlePhase.VICTORY
 	current_outcome = "win"
 	sans_chose_fight = false
@@ -2079,10 +2228,37 @@ func _win_battle() -> void:
 	soul_node.visible = false
 	flavor_label.visible = true
 	
+	if enemy_data and enemy_data.training:
+		# The Dummy: torn, not killed — nothing to gain from it.
+		flavor_label.text = "* %s порван." % enemy_data.name
+		var tw_t = create_tween()
+		tw_t.tween_property(enemy_sprite, "modulate:a", 0.0, 0.8)
+		await get_tree().create_timer(1.6).timeout
+		_finish_battle_with_outcome("win")
+		return
+
+	# last words
+	var last_words := ""
+	if enemy_data:
+		last_words = enemy_data.death_text_sans if (not is_human and enemy_data.death_text_sans != "") else enemy_data.death_text
+	if last_words != "":
+		flavor_label.text = last_words
+		await get_tree().create_timer(3.0).timeout
+
+	flash_sans_face("serious", 3.0)
 	var exp_g = enemy_data.exp_reward if enemy_data else 20
 	var gold_g = enemy_data.gold_reward if enemy_data else 10
-	
-	GameManager.record_kill(player_key)
+	if foes.size() > 1:
+		# all of them: what every fallen one gives, one kill each
+		exp_g = 0
+		gold_g = 0
+		for f in foes:
+			if f["state"] == "dead":
+				exp_g += f["data"].exp_reward
+				gold_g += f["data"].gold_reward
+				GameManager.record_kill(player_key)
+	else:
+		GameManager.record_kill(player_key)
 	GameManager.add_gold(player_key, gold_g)
 	var leveled_up = GameManager.add_exp(player_key, exp_g)
 	
@@ -2114,7 +2290,7 @@ func _spare_battle() -> void:
 	_clear_bullets()
 	soul_node.visible = false
 	flavor_label.visible = true
-	flavor_label.text = "* Фроггит мирно ускакал прочь.\n* Вы пощадили врага!"
+	flavor_label.text = "* %s уходит.\n* Вы пощадили врага!" % (enemy_data.name if enemy_data else "Враг")
 	
 	var tw = create_tween()
 	tw.tween_property(enemy_sprite, "modulate:a", 0.0, 0.8)
@@ -2613,3 +2789,178 @@ func _on_pvp_object_updated(id: String, pos: Vector2, rot: float) -> void:
 		luche_round.set_remote_object(id, pos, rot)
 	elif is_instance_valid(pvp_round):
 		pvp_round.set_remote_object(id, pos, rot)
+
+
+# ════════════════════════════════════════
+#  SEVERAL MONSTERS
+# ════════════════════════════════════════
+# Another monster joins the fight (BattleTransition, test battles). Monsters only, no PvP.
+func add_foe(data: EnemyData, node: Node = null) -> void:
+	if is_pvp or data == null or data.sprite == null:
+		return
+	_store_focus()
+	var cell := BaseMonster.create_for_enemy(data)
+	cell.setup(data)
+	var spr := Sprite2D.new()
+	spr.texture = data.sprite
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.scale = Vector2.ONE * data.battle_scale
+	add_child(spr)
+	move_child(spr, enemy_sprite.get_index() + 1)
+	var head: Sprite2D = null
+	if data.head_sprite:
+		head = Sprite2D.new()
+		head.texture = data.head_sprite
+		head.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.add_child(head)
+	foes.append({"data": data, "hp": data.max_hp, "max_hp": data.max_hp, "monster": cell,
+		"sprite": spr, "head": head, "spareable": false, "state": "in", "node": node})
+	active_monsters.append(cell)
+	_layout_foes()
+	var names := PackedStringArray()
+	for f in foes:
+		names.append(f["data"].name)
+	_set_flavor_text("* " + " и ".join(names) + " нападают!")
+
+
+func _multi() -> bool:
+	return foes.size() > 1 and not is_pvp
+
+
+func _alive() -> Array:
+	var out := []
+	for i in foes.size():
+		if foes[i]["state"] == "in":
+			out.append(i)
+	return out
+
+
+# Side by side over the box, feet on its top.
+func _layout_foes() -> void:
+	var n := foes.size()
+	for i in n:
+		var f: Dictionary = foes[i]
+		var spr: Sprite2D = f["sprite"]
+		if not is_instance_valid(spr) or f["data"].sprite == null:
+			continue
+		var h: float = f["data"].sprite.get_height() * f["data"].battle_scale
+		spr.position = Vector2(576 + (i - (n - 1) / 2.0) * FOE_SPACING, MONSTER_FEET_Y - h / 2.0)
+
+
+func _store_focus() -> void:
+	if foes.is_empty():
+		return
+	var f: Dictionary = foes[foe_index]
+	f["hp"] = enemy_hp
+	f["spareable"] = is_spareable
+	f["head"] = enemy_head
+
+
+func _focus(i: int) -> void:
+	_store_focus()
+	foe_index = i
+	var f: Dictionary = foes[i]
+	enemy_data = f["data"]
+	enemy_hp = f["hp"]
+	enemy_max_hp = f["max_hp"]
+	is_spareable = f["spareable"]
+	enemy_sprite = f["sprite"]
+	enemy_head = f["head"]
+	_enemy_home_x = enemy_sprite.position.x
+	# the targeted one speaks and is "active_monster"; everyone still in attacks
+	active_monsters.clear()
+	active_monsters.append(f["monster"])
+	for j in _alive():
+		if j != i:
+			active_monsters.append(foes[j]["monster"])
+
+
+func _open_target_list(kind: String) -> void:
+	_pick_target_for = kind
+	current_phase = BattlePhase.SUB_MENU_FIGHT if kind == "fight" else BattlePhase.SUB_MENU_ACT
+	_target_ids = _alive()
+	sub_options = []
+	for i in _target_ids:
+		var f: Dictionary = foes[i]
+		var ready: bool = f["spareable"] or f["monster"].is_spareable
+		sub_options.append(f["data"].name + ("  (пощада)" if ready else ""))
+	sub_cursor = 0
+	_render_sub_options()
+
+
+# The targeted one fell. If others are still standing: it turns to dust, they attack.
+func _foe_down_fight_on() -> bool:
+	if foes.size() < 2:
+		return false
+	_store_focus()
+	foes[foe_index]["state"] = "dead"
+	var left := _alive()
+	if left.is_empty():
+		return false
+	var spr: Sprite2D = foes[foe_index]["sprite"]
+	var tw := create_tween()
+	tw.tween_property(spr, "modulate:a", 0.0, 0.8)
+	_focus(left[0])
+	_clear_bullets()
+	soul_node.visible = false
+	sans_chose_fight = false
+	_fight_on.call_deferred()
+	return true
+
+
+func _fight_on() -> void:
+	await get_tree().create_timer(0.6).timeout
+	_start_enemy_turn()
+
+
+# MERCY with several: everyone who is ready to be spared goes; the rest fight on.
+func _spare_all_ready() -> void:
+	_store_focus()
+	var gone := PackedStringArray()
+	for i in _alive():
+		var f: Dictionary = foes[i]
+		if f["spareable"] or f["monster"].is_spareable:
+			f["state"] = "spared"
+			gone.append(f["data"].name)
+			active_monsters.erase(f["monster"])
+			var tw := create_tween()
+			tw.tween_property(f["sprite"], "modulate:a", 0.0, 0.8)
+	last_action_type = "act"
+	last_act_name = "Пощада"
+	if gone.is_empty():
+		last_act_text = "* Никто из них ещё не готов к пощаде!"
+		_show_dialogue_result(last_act_text)
+		return
+	var left := _alive()
+	if left.is_empty():
+		var any_dead := foes.any(func(f): return f["state"] == "dead")
+		if any_dead:
+			enemy_hp = 0                      # (the last one is spared, not killed)
+			_win_after_mixed()
+		else:
+			_spare_battle()
+		return
+	_focus(left[0])
+	last_act_text = "* Ты пощадил: %s." % ", ".join(gone)
+	_show_dialogue_result(last_act_text)
+
+
+# Some were killed, the last one spared: the EXP of the fallen, the battle ends.
+func _win_after_mixed() -> void:
+	current_phase = BattlePhase.VICTORY
+	current_outcome = "win"
+	_clear_bullets()
+	soul_node.visible = false
+	flavor_label.visible = true
+	var exp_g := 0
+	var gold_g := 0
+	for f in foes:
+		if f["state"] == "dead":
+			exp_g += f["data"].exp_reward
+			gold_g += f["data"].gold_reward
+			GameManager.record_kill(player_key)
+	GameManager.add_gold(player_key, gold_g)
+	GameManager.add_exp(player_key, exp_g)
+	flavor_label.text = "* Бой окончен.\n* Вы получили %d EXP и %d золота." % [exp_g, gold_g]
+	await get_tree().create_timer(2.0).timeout
+	_finish_battle_with_outcome("win")

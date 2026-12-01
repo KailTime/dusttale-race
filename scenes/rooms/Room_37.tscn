@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
 [ext_resource type="Texture2D" path="res://sprites/ruins/rooms/37_pillar_lower_left.png" id="bg_room"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/FroggitNPC.tscn" id="mon_froggit"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(44, 12)
 
@@ -75,3 +77,6 @@ door_direction = "east"
 shape = SubResource("DoorShape1")
 
 [node name="MonsterSpawns" type="Node2D" parent="."]
+
+[node name="Froggit_1" parent="Objects" instance=ExtResource("mon_froggit")]
+position = Vector2(97, 171)

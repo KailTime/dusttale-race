@@ -62,13 +62,13 @@ const LEAVE := [
 # Where she stands in each room (room-local), and the room's way on that she walks off through.
 const SPOT := {
 	"Room_02": Vector2(146, 150), "Room_03": Vector2(143, 330), "Room_04": Vector2(111, 110),
-	"Room_05": Vector2(540, 120), "Room_06": Vector2(240, 140),
+	"Room_05": Vector2(540, 120), "Room_06": Vector2(150, 140),
 }
 const LEAVE_TO := {
 	"Room_02": Vector2(146, 70), "Room_03": Vector2(143, 90), "Room_04": Vector2(111, 20),
 	"Room_05": Vector2(690, 152),
 }
-const ROOM6_BLOCK := Vector2(190, 100)       # in the corridor north: nobody passes her
+const ROOM6_BLOCK := Vector2(190, 58)        # in the passage north (behind the Dummy): nobody passes her
 const ROOM6_GONE := Vector2(190, 4)
 
 enum Step { FLOWEY, MEET, R3, R4, R5, R6, DUMMY, READY, PHONE, DONE }
@@ -125,10 +125,39 @@ func _process(_delta: float) -> void:
 			if _room() == "Room_06":
 				_run(_dummy_room)
 		Step.READY:
-			if GameManager.intro["call_done"] and _room() == "Room_06":
+			if GameManager.intro["call_done"] and _room() == "Room_06" and not _sans_on_phone():
 				_run(_phone)
 	if step in [Step.R3, Step.R4, Step.R5, Step.R6, Step.DUMMY, Step.READY]:
 		_keep_toriel_in_room()
+
+
+# "Skip the tutorial": the Human stands in Room_06 after the Dummy (already dust),
+# Flowey has gone, Toriel waits in the way north for the call like after the real lesson.
+# The Dummy is not counted as a kill.
+const DUMMY_ID := "Room_06/Objects/DummyNPC"
+
+func skip() -> void:
+	_busy = true
+	var w = _world()
+	var h := _human()
+	if GameManager.flowey_choice == "":
+		GameManager.set_flowey_choice("skipped")
+	GameManager.kill_monster(DUMMY_ID, "human")
+	if w and h:
+		w.transition_room(h, "human", "Room_06", "SpawnFromRoom05")
+	GameManager.intro_set("human_ready", true)
+	step = Step.READY
+	await get_tree().create_timer(0.6).timeout
+	_place("Room_06", ROOM6_BLOCK)
+	_busy = false
+
+
+# One PC plays both: let Sans's side of the call finish first (online it is not on this PC).
+func _sans_on_phone() -> bool:
+	for c in get_tree().root.get_children():
+		if c.get_script() and c.get_script().resource_path.ends_with("sans_intro.gd"):
+			return true
+	return false
 
 
 func _run(f: Callable) -> void:
@@ -199,8 +228,8 @@ func _dummy_room() -> void:
 func _wait_dummy_fight() -> void:
 	var w = _world()
 	var dummy = w.room_container.get_node_or_null("Room_06/Objects/DummyNPC") if w else null
-	if dummy == null:
-		_dummy_outcome = "win"            # already dust
+	if dummy == null or GameManager.is_monster_dead(DUMMY_ID):
+		_dummy_outcome = "win"            # already torn
 		return
 	while is_instance_valid(dummy) and not dummy.is_in_battle:
 		await get_tree().process_frame

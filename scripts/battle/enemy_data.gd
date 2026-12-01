@@ -7,6 +7,15 @@ class_name EnemyData
 @export var defense: int = 10
 @export var exp_reward: int = 0
 @export var gold_reward: int = 0
+## Training target (the Dummy): no EXP, no gold, not a kill, no hit series.
+## "Killed", it stays where it was, torn (torn_sprite), and can't be fought again.
+@export var training := false
+@export var torn_sprite: Texture2D
+## No FLEE in MERCY (bosses).
+@export var no_flee := false
+## Said when it falls (before the victory text). death_text_sans: when Sans killed it.
+@export_multiline var death_text: String = ""
+@export_multiline var death_text_sans: String = ""
 
 @export_group("Visuals")
 @export var sprite: Texture2D

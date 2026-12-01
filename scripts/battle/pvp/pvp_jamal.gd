@@ -18,7 +18,7 @@ class_name PvpJamal
 extends RefCounted
 
 const MODES := {"Q": "bottles", "W": "car", "E": "", "R": "reaper", "T": "green"}
-const NAMES := {"Q": "Бутылки", "W": "BMW", "E": "Пузыри (скоро)", "R": "Жнец", "T": "Зелёная душа"}
+const NAMES := {"Q": "Бутылки", "W": "BMW", "E": "Пузыри (скоро)", "R": "Жнец", "T": "Щит"}
 const MOUSE_SLOTS := ["Q"]          # attacks aimed with the mouse (marked in the legend)
 const AUTO_PICK_AFTER := 4.0       # no choice in time → a random attack
 
@@ -211,5 +211,5 @@ func legend() -> String:
 		"bottles": return "БУТЫЛКИ\nВеди МЫШЬЮ — куда кидать сверху.\nБутылки летят сами."
 		"car": return "BMW\nA / D — руль, S — тормоз.\nСбей душу!"
 		"reaper": return "ЖНЕЦ\nСтреляет сам. Смотри."
-		"green": return "ЗЕЛЁНАЯ ДУША\nA / D — скелеты: стрелы с боков.\nW / S — утопленники: трезубцы.\nВ конце — Варден ломает щит."
+		"green": return "A / D — скелеты: стрелы с боков.\nW / S — утопленники: трезубцы.\nВ конце — Варден ломает щит."
 	return ""

@@ -6,9 +6,18 @@ extends Area2D
 class_name FroggitNPC
 
 const IDLE_FRAME_TIME := 0.45
+# Hunting the Human: it notices him in its room within AGGRO_RADIUS and walks at him
+# (touching him starts the battle). It does not go further than LEASH from where it
+# stands in the room, and walks back when he is gone. Sans it leaves alone.
+const AGGRO_RADIUS := 110.0
+const LEASH := 170.0
+const CHASE_SPEED := 42.0
+const RETURN_SPEED := 30.0
 
 @export var enemy_resource: EnemyData = preload("res://enemies/froggit.tres")
 @export var battle_scene_path: String = "res://scenes/battle/BattleCore.tscn"
+## Walks at the Human when he comes near (off for story monsters and the Dummy).
+@export var hunts_human := true
 
 var player_nearby: Node = null
 var is_in_battle: bool = false
@@ -27,6 +36,9 @@ var leave_label: Label
 var current_interactor_key: String = "sans"
 var font_res: Font
 var _idle_t := 0.0
+var _home := Vector2.ZERO
+var _home_set := false
+var _spared := false          # spared by the Human: leaves him alone from now on
 @onready var _sprite: Sprite2D = get_node_or_null("Sprite2D")
 
 func _ready() -> void:
@@ -50,6 +62,7 @@ func _process(delta: float) -> void:
 		_idle_t += delta
 		# two frames back and forth (frames 0 and 1); the rest are for later
 		_sprite.frame = int(_idle_t / IDLE_FRAME_TIME) % mini(2, _sprite.hframes)
+	_hunt(delta)
 
 func _on_body_entered(body: Node) -> void:
 	if is_in_battle or interaction_cooldown > 0.0:
@@ -62,6 +75,8 @@ func _on_body_entered(body: Node) -> void:
 	player_nearby = body
 	
 	if body.is_in_group("human"):
+		if _spared:
+			return
 		# Human triggers battle immediately!
 		_trigger_battle(body)
 	elif body.is_in_group("sans"):
@@ -221,7 +236,27 @@ func _trigger_battle(player_node: Node) -> void:
 	is_in_battle = true
 	_close_dialogue()
 	
-	BattleTransition.start_encounter(player_node, self, enemy_resource, battle_scene_path)
+	BattleTransition.start_encounter(player_node, self, enemy_resource, battle_scene_path, "", _joining(player_node))
+
+
+# Monsters near this one in the same room join the fight against the Human (2 more at most).
+const JOIN_RADIUS := 150.0
+const JOIN_MAX := 2
+
+func _joining(player_node: Node) -> Array:
+	var out := []
+	if not player_node.is_in_group("human"):
+		return out
+	for m in get_tree().get_nodes_in_group("enemies"):
+		if out.size() >= JOIN_MAX:
+			break
+		if m == self or not (m is FroggitNPC) or m.get_parent() != get_parent():
+			continue
+		if m.is_in_battle or m._spared or not m.hunts_human or m.enemy_resource == null or m.enemy_resource.training:
+			continue
+		if m.global_position.distance_to(global_position) <= JOIN_RADIUS:
+			out.append(m)
+	return out
 
 func on_defeated() -> void:
 	is_in_battle = false
@@ -229,6 +264,54 @@ func on_defeated() -> void:
 	modulate.a = 1.0
 
 func on_spared() -> void:
+	_spared = true
 	is_in_battle = false
 	interaction_cooldown = 2.0
 	modulate.a = 1.0
+
+
+# ── hunting the Human ──
+func _hunt(delta: float) -> void:
+	if not hunts_human or _spared or is_in_battle or is_dialogue_open or not is_in_group("enemies"):
+		return
+	if enemy_resource and enemy_resource.training:
+		return
+	if not _home_set:
+		_home = position
+		_home_set = true
+	var target := _home
+	var speed := RETURN_SPEED
+	var h := _human_to_hunt()
+	if h and interaction_cooldown <= 0.0:
+		var feet: Vector2 = get_parent().to_local(h.global_position) + Vector2(0, 12)
+		if feet.distance_to(position) < AGGRO_RADIUS and feet.distance_to(_home) < LEASH:
+			target = feet
+			speed = CHASE_SPEED
+	if position.distance_to(target) < 1.0:
+		return
+	var next := position.move_toward(target, speed * delta)
+	if _on_floor(next):
+		position = next
+
+
+# The Human played on this PC, standing (not in a talk / battle) in this monster's room.
+func _human_to_hunt() -> Node2D:
+	var world = get_tree().root.get_node_or_null("World")
+	if world == null:
+		return null
+	var h = world.get("human_node")
+	if h == null or not h.is_physics_processing():
+		return null
+	if "is_controlled" in h and not h.is_controlled:
+		return null
+	if not world.is_player_in_room_of("human", self):
+		return null
+	return h
+
+
+func _on_floor(p: Vector2) -> bool:
+	var room := get_parent().get_parent() if get_parent() else null
+	var floor_poly: CollisionPolygon2D = room.get_node_or_null("Walls/FloorOutline") if room else null
+	if floor_poly == null:
+		return true
+	return Geometry2D.is_point_in_polygon(p - floor_poly.position, floor_poly.polygon)

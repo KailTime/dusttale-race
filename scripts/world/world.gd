@@ -12,6 +12,12 @@ extends Node2D
 const ROOMS_DIR = "res://scenes/rooms/"
 
 const SAVEPOINT_SCENE = preload("res://scenes/objects/savepoint.tscn")
+const CHEST_SCENE := preload("res://scenes/objects/Chest.tscn")
+const PICKUP_SCENE := preload("res://scenes/objects/ItemPickup.tscn")
+# What the shared chest holds at the start of a round.
+const CHEST_START_ITEMS := ["heal_small", "candy"]
+# This round's save points and chests (scripts/world/round_layout.gd).
+var round_layout := {"savepoints": [], "chests": [], "items": []}
 const DUST_PILE := preload("res://scripts/objects/dust_pile.gd")
 
 const HIDDEN_OFFSET = Vector2(99999, 99999)
@@ -27,6 +33,7 @@ const ADMIN_PANEL_SCENE = preload("res://scenes/ui/admin_panel.tscn")
 const RESET_HOLD = preload("res://scripts/ui/reset_hold.gd")
 const MINIMAP = preload("res://scripts/ui/minimap.gd")
 const HUMAN_INTRO := preload("res://scripts/story/human_intro.gd")
+const SANS_INTRO := preload("res://scripts/story/sans_intro.gd")
 
 func _ready() -> void:
 	add_to_group("world")
@@ -50,8 +57,16 @@ func _ready() -> void:
 		var intro = HUMAN_INTRO.new()
 		intro.name = "HumanIntro"
 		add_child(intro)
+		if GameManager.settings.get("skip_tutorial", false):
+			_skip_tutorial.call_deferred()
 
 	_build_admin_label()
+	GameManager.round_over.connect(_on_round_over)
+
+	# This round's save points and chests: the same for both players (one seed from the host).
+	if GameManager.round_seed == 0:
+		GameManager.round_seed = randi() | 1
+	round_layout = RoundLayout.build(GameManager.round_seed)
 
 	# Scan every room once: the monster list, and what the shared chest starts with
 	# (so a player who starts far from the chest sees the same chest).
@@ -161,17 +176,7 @@ func _load_room(room_id: String) -> Node:
 	instance.visible  = false
 	room_container.add_child(instance)
 	
-	if room_id == GameManager.world_state["savepoint"]["room"]:
-		var spawn_name = GameManager.world_state["savepoint"]["spawn"]
-		var marker = instance.get_node_or_null("SavePointSpawns/" + spawn_name)
-		if marker:
-			var savepoint = SAVEPOINT_SCENE.instantiate()
-			savepoint.position = marker.position
-			var objects_node = instance.get_node_or_null("Objects")
-			if objects_node:
-				objects_node.add_child(savepoint)
-			else:
-				instance.add_child(savepoint)
+	_add_round_things(instance, room_id)
 
 	_apply_monster_state(instance)
 	return instance
@@ -239,6 +244,9 @@ func _apply_monster_state(room: Node) -> void:
 
 
 func _turn_to_dust(monster: Node) -> void:
+	if _is_training(monster):
+		_tear(monster)
+		return
 	var dust = DUST_PILE.new()
 	dust.name = "Dust_" + monster.name
 	dust.position = monster.position
@@ -411,11 +419,42 @@ func location_monster_ids() -> Array:
 	# The shared chest starts with the starting_items of every chest in the Ruins.
 	var chests: Dictionary = GameManager.world_state["chests"]
 	if not chests.has("shared_chest"):
-		chests["shared_chest"] = {"items": _chest_start_items, "broken": false, "trapped": false, "trap_timer": 0.0}
+		chests["shared_chest"] = {"items": CHEST_START_ITEMS + _chest_start_items, "broken": false, "trapped": false, "trap_timer": 0.0}
 	return _location_monsters
 
 
 var _chest_start_items: Array = []
+
+
+# Save points and chests of this round that stand in this room.
+func _add_round_things(room: Node, room_id: String) -> void:
+	var parent: Node = room.get_node_or_null("Objects")
+	if parent == null:
+		parent = room
+	for i in round_layout["savepoints"].size():
+		var sp: Array = round_layout["savepoints"][i]
+		if sp[0] == room_id:
+			var savepoint = SAVEPOINT_SCENE.instantiate()
+			savepoint.name = "SavePoint_%d" % i
+			savepoint.position = sp[1]
+			parent.add_child(savepoint)
+	for i in round_layout["chests"].size():
+		var ch: Array = round_layout["chests"][i]
+		if ch[0] == room_id:
+			var chest = CHEST_SCENE.instantiate()
+			chest.name = "Chest_%d" % i
+			chest.chest_id = "chest_%d" % i
+			chest.position = ch[1]
+			parent.add_child(chest)
+	for i in round_layout.get("items", []).size():
+		var it: Array = round_layout["items"][i]
+		if it[0] == room_id:
+			var pickup = PICKUP_SCENE.instantiate()
+			pickup.name = "RoundItem_%d" % i
+			pickup.item_id = it[2]
+			pickup.pickup_id = "round_item_%d" % i      # once per round, shared by both
+			pickup.position = it[1]
+			parent.add_child(pickup)
 
 func _collect_chest_items(node: Node) -> void:
 	for child in node.get_children():
@@ -426,7 +465,7 @@ func _collect_chest_items(node: Node) -> void:
 
 func _collect_monsters(room: Node, node: Node, room_id: String) -> void:
 	for child in node.get_children():
-		if child.is_in_group("enemies"):
+		if child.is_in_group("enemies") and not _is_training(child) and not child.has_method("is_story_npc"):
 			_location_monsters.append("%s/%s" % [room_id, room.get_path_to(child)])
 		_collect_monsters(room, child, room_id)
 
@@ -609,6 +648,8 @@ func _start_pvp_battle_local(first_attacker: String) -> void:
 	var pvp_enemy_data = _create_pvp_enemy_data(opponent_key)
 	
 	print("[World] Starting PvP encounter: %s vs %s! First attacker: %s" % [active_node.name, opponent_node.name, first_attacker])
+	if _sans_draws_knife_now():
+		await _sans_draws_knife()
 	BattleTransition.start_encounter(active_node, opponent_node, pvp_enemy_data, "res://scenes/battle/BattleCore.tscn", first_attacker)
 
 func _is_any_battle_active() -> bool:
@@ -701,3 +742,93 @@ func respawn_player_at_start(player_key: String) -> void:
 	_place_player(player_node, player_key, spawn_name)
 	_update_visibility()
 	print("[World] %s respawned at %s in %s" % [player_key, spawn_name, start_room])
+
+
+# Settings → "Skip the tutorial": each PC skips it for the player(s) it plays.
+# The Human starts after the Dummy, Sans after the Froggit; the call still waits for both.
+func _skip_tutorial() -> void:
+	await get_tree().process_frame
+	if _plays_here(human_node):
+		var intro = get_node_or_null("HumanIntro")
+		if intro:
+			intro.skip()
+	if _plays_here(sans_node):
+		var sans_intro = SANS_INTRO.new()
+		get_tree().root.add_child(sans_intro)
+		sans_intro.skip_to_call(sans_node)
+
+
+func _plays_here(player: Node) -> bool:
+	if player == null:
+		return false
+	if not GameManager._pvp_online():
+		return true                      # one PC plays both
+	return "is_controlled" in player and player.is_controlled
+
+
+# The Dummy is not dust: it stays, torn, and can't be fought again.
+func _is_training(monster: Node) -> bool:
+	var data = monster.get("enemy_resource")
+	return data != null and data.training
+
+
+func _tear(monster: Node) -> void:
+	monster.remove_from_group("enemies")
+	if "is_in_battle" in monster:
+		monster.is_in_battle = true          # never starts a fight again
+	monster.set_deferred("monitoring", false)
+	var spr: Sprite2D = monster.get_node_or_null("Sprite2D")
+	var data = monster.get("enemy_resource")
+	if spr and data and data.torn_sprite:
+		spr.texture = data.torn_sprite
+		spr.hframes = 1
+		spr.frame = 0
+
+
+# Someone left the Ruins to Snowdin: the round is over (scripts/ui/round_over.gd).
+func _on_round_over(key: String) -> void:
+	if get_tree().root.get_node_or_null("RoundOver"):
+		return
+	var screen = preload("res://scripts/ui/round_over.gd").new()
+	screen.name = "RoundOver"
+	get_tree().root.add_child(screen)
+	screen.show_for(key)
+
+
+# Before a fight with the Human: Sans in his hood (LV 4+, sans.gd HOOD_FROM_LV), higher LV than the Human and with the
+# knife on him, draws it — two frames, a moment, then the battle.
+const SANS_KNIFE_FRAMES := [
+	preload("res://sprites/player/Sans/simple/sans_hood_knife_0.png"),
+	preload("res://sprites/player/Sans/simple/sans_hood_knife_1.png"),
+]
+
+func _sans_draws_knife_now() -> bool:
+	var s: Dictionary = GameManager.world_state["sans"]
+	var h: Dictionary = GameManager.world_state["human"]
+	return not GameManager.secret_jamal and int(s.get("lv", 1)) >= 4 \
+		and int(s.get("lv", 1)) > int(h.get("lv", 1)) and GameManager.carries_knife("sans")
+
+
+func _sans_draws_knife() -> void:
+	if not is_instance_valid(sans_node):
+		return
+	var anim: AnimatedSprite2D = sans_node.get_node_or_null("AnimatedSprite2D")
+	for p in [human_node, sans_node]:
+		if is_instance_valid(p):
+			p.set_physics_process(false)
+	var spr := Sprite2D.new()
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if anim:
+		spr.position = anim.position
+		spr.offset = anim.offset
+		spr.centered = anim.centered
+		spr.scale = anim.scale
+		anim.visible = false
+	sans_node.add_child(spr)
+	spr.texture = SANS_KNIFE_FRAMES[0]
+	await get_tree().create_timer(0.35).timeout
+	spr.texture = SANS_KNIFE_FRAMES[1]
+	await get_tree().create_timer(0.7).timeout
+	spr.queue_free()
+	if anim:
+		anim.visible = true

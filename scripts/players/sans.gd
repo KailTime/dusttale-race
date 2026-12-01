@@ -33,11 +33,61 @@ const C_HEART  = Color(1.0,  0.18, 0.18)
 
 @onready var anim: AnimatedSprite2D = $AnimatedSprite2D
 
+# From LV 4 Sans wears the hood: the same walk, drawn from SansHoodWalk.png (same layout
+# as SansWalk.png, so every frame keeps its region).
+const HOOD_SHEET := preload("res://sprites/player/Sans/simple/SansHoodWalk.png")
+const HOOD_FROM_LV := 4
+var _plain_frames: SpriteFrames
+var _hood_frames: SpriteFrames
+var _hooded := false
+
+
+func apply_look() -> void:
+	if anim == null:
+		return
+	var want: bool = int(GameManager.world_state["sans"].get("lv", 1)) >= HOOD_FROM_LV and not GameManager.secret_jamal
+	if want == _hooded:
+		return
+	if _plain_frames == null:
+		_plain_frames = anim.sprite_frames
+	if want and _hood_frames == null:
+		_hood_frames = _hooded_copy(_plain_frames)
+	var a := anim.animation
+	var f := anim.frame
+	var playing := anim.is_playing()
+	anim.sprite_frames = _hood_frames if want else _plain_frames
+	anim.animation = a
+	anim.frame = f
+	if playing:
+		anim.play(a)
+	_hooded = want
+
+
+func _hooded_copy(src: SpriteFrames) -> SpriteFrames:
+	var sf := SpriteFrames.new()
+	for a in src.get_animation_names():
+		if not sf.has_animation(a):
+			sf.add_animation(a)
+		sf.set_animation_speed(a, src.get_animation_speed(a))
+		sf.set_animation_loop(a, src.get_animation_loop(a))
+		for i in src.get_frame_count(a):
+			var t := src.get_frame_texture(a, i)
+			if t is AtlasTexture:
+				var at := AtlasTexture.new()
+				at.atlas = HOOD_SHEET
+				at.region = (t as AtlasTexture).region
+				t = at
+			sf.add_frame(a, t, src.get_frame_duration(a, i))
+	return sf
+
 # Track nearby interactables
 var nearby_objects: Array = []
 
 
 func _ready() -> void:
+	GameManager.look_changed.connect(apply_look)
+	GameManager.state_changed.connect(apply_look)
+	apply_look.call_deferred()
 	add_to_group("players")
 	add_to_group("sans")
 	position = GameManager.get_sans()["pos"]

@@ -4,7 +4,7 @@
 # all paid from attack energy),
 # the other DEFENDS with their soul inside the box.
 #   Human soul: arrows to move, takes damage, short invulnerability after a hit.
-#   Sans soul:  arrows to move, Shift = short teleport (costs stamina).
+#   Sans soul:  arrows to move, X / Shift = short teleport (costs stamina).
 #               A hit becomes MISS and costs stamina; with too little stamina left
 #               the hit lands and Sans (1 HP) dies.
 #
@@ -284,7 +284,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if control_defender and defender == "sans":
-		if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SHIFT:
+		if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_SHIFT, KEY_X]:
 			if jamal:
 				belly()
 			else:
@@ -659,7 +659,7 @@ func _set_soul_mode(new_mode: String) -> void:
 		if defender == "human":
 			soul.frame = GREEN_FRAME
 		if hint_label and control_defender:
-			hint_label.text = "ЗЕЛЁНАЯ ДУША\nСтрелки — повернуть щит.\nОтбивай стрелы!"
+			hint_label.text = "Стрелки — повернуть щит.\nОтбивай стрелы!"
 	else:
 		if defender == "human":
 			soul.frame = 0

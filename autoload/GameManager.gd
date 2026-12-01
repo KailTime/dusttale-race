@@ -43,6 +43,37 @@ const ITEMS: Dictionary = {
 		"desc_sans": "* Лента.\n* Не мой стиль. Пусть лучше полежит у меня, чем у человека.",
 		"at_bonus": 0, "df_bonus": 3, "hp_restore": 0, "stamina_restore": 0, "droppable": true,
 	},
+	# ── More of the Ruins (fixed places in the rooms; the rest is spread per round) ──
+	"dry_branch": {
+		"name": "Сухая ветка", "type": "weapon",
+		"desc_human": "* \"Сухая ветка\" — оружие, AT {at}.\n* С мёртвого дерева у дома. Ломкая, но острая.",
+		"desc_sans": "* Ветка.\n* Хрустит. Совсем как я.",
+		"at_bonus": 2, "df_bonus": 0, "hp_restore": 0, "stamina_restore": 0, "droppable": true,
+	},
+	"spider_shawl": {
+		"name": "Паучья шаль", "type": "armor",
+		"desc_human": "* \"Паучья шаль\" — броня, DF {df}.\n* Сплетена из паутины. Липнет только к врагам.",
+		"desc_sans": "* Шаль из паутины.\n* Тепло. Почти как дома.",
+		"at_bonus": 0, "df_bonus": 2, "hp_restore": 0, "stamina_restore": 0, "droppable": true,
+	},
+	"toriel_pie": {
+		"name": "Пирог Ториэль", "type": "consumable",
+		"desc_human": "* \"Пирог Ториэль\" — восстанавливает все ОЗ.\n* Ириска и корица. Пахнет домом.",
+		"desc_sans": "* Её пирог.\n* ...я не имею права его есть. Восстанавливает {st} стамины.",
+		"at_bonus": 0, "df_bonus": 0, "hp_restore": 99, "stamina_restore": 100, "droppable": true,
+	},
+	"old_photo": {
+		"name": "Старая фотография", "type": "consumable",
+		"desc_human": "* Старая фотография. Скелеты и цветы.\n* Тебе она ни о чём не говорит.",
+		"desc_sans": "* фото. все ещё живы.\n* Снимает стресс.",
+		"at_bonus": 0, "df_bonus": 0, "hp_restore": 0, "stamina_restore": 0, "stress_relief": 35.0, "droppable": true,
+	},
+	"marked_map": {
+		"name": "Помеченная карта", "type": "key",
+		"desc_human": "* Карта Руин. Кто-то обвёл места, где можно сохраниться.\n* (Пока она у тебя, они видны на карте.)",
+		"desc_sans": "* карта. обведены места, где он сохраняется.\n* (Пока она у тебя, они видны на карте.)",
+		"at_bonus": 0, "df_bonus": 0, "hp_restore": 0, "stamina_restore": 0, "droppable": true,
+	},
 	# ── Food: heals the Human, restores Sans's stamina ──
 	"candy": {
 		"name": "Конфета", "type": "consumable",
@@ -212,12 +243,79 @@ func intro_set(key: String, value: bool) -> void:
 	intro_changed.emit()
 	if _pvp_online():
 		rpc_intro_set.rpc(key, value)
+	_after_call_check()
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func rpc_intro_set(key: String, value: bool) -> void:
 	intro[key] = value
 	intro_changed.emit()
+	_after_call_check()
+
+
+# ── Toriel goes home after the call; whoever fights her leaves the Ruins ──
+#   toriel_state: "away" (with the Human / on her way) → "home" (in the yard, Room_42,
+#   TORIEL_WALK_HOME seconds after the call) → "spared" (went into the house) / "dead".
+#   left_ruins[key]: that player fought her — the way out (Room_51, to Snowdin) is open.
+# Outside world_state: a rollback does not undo them. Sent to the other player.
+signal toriel_changed()
+signal round_over(key: String)
+const TORIEL_WALK_HOME := 40.0
+var toriel_state := "away"
+var left_ruins := {"human": false, "sans": false}
+var _toriel_walking := false
+
+func _after_call_check() -> void:
+	if intro["call_done"] and toriel_state == "away" and not _toriel_walking:
+		_toriel_walking = true
+		get_tree().create_timer(TORIEL_WALK_HOME).timeout.connect(func():
+			_toriel_walking = false
+			if toriel_state == "away":
+				set_toriel_state("home"))
+
+
+func set_toriel_state(state: String) -> void:
+	toriel_state = state
+	toriel_changed.emit()
+	if _pvp_online():
+		rpc_toriel_state.rpc(state)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_toriel_state(state: String) -> void:
+	toriel_state = state
+	toriel_changed.emit()
+
+
+func set_left_ruins(key: String) -> void:
+	left_ruins[key] = true
+	toriel_changed.emit()
+	if _pvp_online():
+		rpc_left_ruins.rpc(key)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_left_ruins(key: String) -> void:
+	left_ruins[key] = true
+	toriel_changed.emit()
+
+
+# Someone walked out of the Ruins (to Snowdin): the round is over for both.
+func end_round(key: String) -> void:
+	round_over.emit(key)
+	if _pvp_online():
+		rpc_end_round.rpc(key)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_end_round(key: String) -> void:
+	round_over.emit(key)
+
+
+func reset_round_story() -> void:
+	toriel_state = "away"
+	left_ruins = {"human": false, "sans": false}
+	_toriel_walking = false
 
 
 func intro_call_can_connect() -> bool:
@@ -234,6 +332,36 @@ const INTRO_AREA := {
 
 func intro_allows(player_key: String, room: String) -> bool:
 	return intro["call_done"] or room in INTRO_AREA.get(player_key, [room])
+
+
+# ── Settings (user://settings.cfg) ──
+#   language       — "ru" / "en": the menus (localization/ui.csv). Dialogues are Russian for now.
+#   skip_tutorial  — this player starts after their tutorial (Human: after the Dummy,
+#                    Sans: after the Froggit). Each PC decides for its own player.
+signal settings_changed()
+const SETTINGS_FILE := "user://settings.cfg"
+const LANGUAGES := ["ru", "en"]
+var settings := {"language": "ru", "skip_tutorial": false}
+
+func _load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_FILE) == OK:
+		for k in settings.keys():
+			settings[k] = cfg.get_value("settings", k, settings[k])
+	if not settings["language"] in LANGUAGES:
+		settings["language"] = "ru"
+	TranslationServer.set_locale(settings["language"])
+
+
+func set_setting(key: String, value) -> void:
+	settings[key] = value
+	if key == "language":
+		TranslationServer.set_locale(value)
+	var cfg := ConfigFile.new()
+	for k in settings.keys():
+		cfg.set_value("settings", k, settings[k])
+	cfg.save(SETTINGS_FILE)
+	settings_changed.emit()
 
 
 # ── The HP bar under the battle box ──
@@ -364,7 +492,7 @@ var esc_label: Label
 
 func _ready() -> void:
 	_load_achievements()
-	_init_random_savepoint()
+	_load_settings()
 	_setup_esc_quit_ui()
 
 func _setup_esc_quit_ui() -> void:
@@ -439,13 +567,14 @@ func _handle_esc_quit(delta: float) -> void:
 			if esc_panel:
 				esc_panel.visible = false
 
-func _init_random_savepoint() -> void:
-	randomize()
-	var rooms = ["Room_01", "Room_02"]
-	var spawns = ["Spawn_1", "Spawn_2"]
-	world_state["savepoint"]["room"] = rooms[randi() % rooms.size()]
-	world_state["savepoint"]["spawn"] = spawns[randi() % spawns.size()]
-	print("[GameManager] Save point assigned to %s at %s" % [world_state["savepoint"]["room"], world_state["savepoint"]["spawn"]])
+# ── This round's layout: where the save points and chests stand (RoundLayout) ──
+# One number from the host, so both players build the same layout. 0 = not picked yet
+# (World picks one itself: offline / tests).
+var round_seed := 0
+
+@rpc("authority", "call_local", "reliable")
+func rpc_round_seed(seed: int) -> void:
+	round_seed = seed
 
 # ════════════════════════════════════════
 #  NETWORKING & UPNP
@@ -966,6 +1095,30 @@ func sync_player_room(key: String, room: String) -> void:
 #  INVENTORY
 # ════════════════════════════════════════
 # False if the item is unknown or the inventory is full (MAX_INVENTORY).
+# ── How a player looks to the other one: LV (Sans wears the hood from LV 4) and whether
+# the knife is on him (Sans draws it before a fight with the Human). Inventories are not
+# shared online, so this little bit is sent on its own.
+signal look_changed()
+
+func share_look(player_key: String) -> void:
+	look_changed.emit()
+	if _pvp_online() and world_state.has(player_key):
+		var p: Dictionary = world_state[player_key]
+		rpc_look.rpc(player_key, int(p.get("lv", 1)), "knife" in p.get("inventory", []))
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_look(player_key: String, lv: int, knife: bool) -> void:
+	world_state[player_key]["lv"] = lv
+	world_state[player_key]["shown_knife"] = knife
+	look_changed.emit()
+
+
+func carries_knife(player_key: String) -> bool:
+	var p: Dictionary = world_state[player_key]
+	return "knife" in p.get("inventory", []) or p.get("shown_knife", false)
+
+
 func add_item(player_key: String, item_id: String) -> bool:
 	if not ITEMS.has(item_id):
 		push_error("[GameManager] Unknown item: " + item_id)
@@ -976,6 +1129,8 @@ func add_item(player_key: String, item_id: String) -> bool:
 	inv.append(item_id)
 	emit_signal("state_changed")
 	print("[GameManager] %s got: %s" % [player_key, item_id])
+	if item_id == "knife":
+		share_look(player_key)
 	return true
 
 
@@ -1166,6 +1321,10 @@ func use_item(player_key: String, item_id: String) -> String:
 				if p["stamina"] >= p.get("stamina_max", 100.0):
 					p["exhausted"] = false
 				text = "* Санс съел: %s.\n* Стамина +%d." % [item["name"], roundi(p["stamina"] - before)]
+				var relief: float = item.get("stress_relief", 0.0)
+				if relief > 0.0:
+					p["stress"] = maxf(0.0, p.get("stress", 0.0) - relief)
+					text = "* Санс достаёт: %s.\n* Долго смотрит. Стресс отступает." % item["name"]
 			else:
 				var hp_before: int = p["hp"]
 				p["hp"] = mini(p["hp"] + item.get("hp_restore", 0), p["hp_max"])
@@ -1262,6 +1421,8 @@ func add_exp(player_key: String, amount: int) -> bool:
 		p["exp_next"] = max(0, EXP_THRESHOLDS[p["lv"]] - p["exp"])
 		
 	emit_signal("state_changed")
+	if leveled_up:
+		share_look(player_key)
 	return leveled_up
 
 func _apply_level_up_stats(player_key: String) -> void:

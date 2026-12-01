@@ -12,6 +12,7 @@ extends Node
 
 const FONT_PATH := "res://fonts/DeterminationMono.otf"
 const MAIN_MENU := 0                     # BattleCore.BattlePhase.MAIN_MENU
+const FROGGIT_ID := "Room_42/Objects/PhoneFroggit"
 
 # Thoughts on Sans's turns: [turn 1 lines], [turn 2 lines], then one random line per turn.
 const TURN_THOUGHTS := [
@@ -101,6 +102,28 @@ func _after_battle() -> void:
 	_at_least_lv2()
 	await _lines(PHONE)
 	GameManager.add_item("sans", "toriel_phone")
+	await _call()
+
+
+# "Skip the tutorial": Sans is in the yard, the Froggit is already dust, the phone is in
+# his hand — straight to the call (it still waits for the Human).
+func skip_to_call(player: Node2D) -> void:
+	_player = player
+	var world = get_tree().root.get_node_or_null("World")
+	GameManager.kill_monster(FROGGIT_ID, "sans")
+	GameManager.record_kill("sans")
+	_at_least_lv2()
+	if not "toriel_phone" in GameManager.world_state["sans"]["inventory"]:
+		GameManager.add_item("sans", "toriel_phone")
+	if world:
+		world.transition_room(player, "sans", "Room_42", "SpawnFromRoom44")
+	await get_tree().create_timer(0.8).timeout
+	_freeze(true)
+	await _call()
+	queue_free()
+
+
+func _call() -> void:
 	GameManager.intro_set("sans_ready", true)
 	# beeps until the Human is ready too
 	_box.visible = true

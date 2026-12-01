@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
 [ext_resource type="Texture2D" path="res://sprites/ruins/rooms/43_home_living.png" id="bg_room"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/ItemPickup.tscn" id="it_pickup"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(12, 44)
 
@@ -71,3 +73,7 @@ door_direction = "east"
 shape = SubResource("DoorShape0")
 
 [node name="MonsterSpawns" type="Node2D" parent="."]
+
+[node name="Pickup_Pie" parent="Objects" instance=ExtResource("it_pickup")]
+position = Vector2(179, 277)
+item_id = "toriel_pie"

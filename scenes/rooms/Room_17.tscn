@@ -4,6 +4,8 @@
 [ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="2_door"]
 [ext_resource type="Texture2D" uid="uid://dnfofns041v2s" path="res://sprites/ruins/rooms/17_basement.png" id="bg_room"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/VegetoidNPC.tscn" id="mon_vegetoid"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(44, 12)
 
@@ -53,3 +55,6 @@ position = Vector2(-1, 56)
 shape = SubResource("DoorShape0")
 
 [node name="MonsterSpawns" type="Node2D" parent="." unique_id=1320621260]
+
+[node name="Vegetoid_1" parent="Objects" instance=ExtResource("mon_vegetoid")]
+position = Vector2(240, 152)

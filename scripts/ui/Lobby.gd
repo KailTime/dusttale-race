@@ -623,6 +623,7 @@ func _start_game() -> void:
 		GameManager.is_multiplayer = false
 		GameManager.controlled_player = GameManager.PlayerType.HUMAN
 		GameManager.world_state["human"]["name"] = player_name
+		GameManager.round_seed = randi() | 1
 		get_tree().change_scene_to_file(WORLD_SCENE)
 
 # ════════════════════════════════════════
@@ -937,4 +938,5 @@ func _resolve_roles_and_start() -> void:
 				h_name = player_name
 				
 	await get_tree().create_timer(0.8).timeout
+	GameManager.rpc_round_seed.rpc(randi() | 1)      # this round's save points / chests
 	GameManager.sync_roles_and_start_match.rpc(h_peer, s_peer, h_name, s_name)

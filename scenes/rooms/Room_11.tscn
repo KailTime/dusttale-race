@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/rooms/room_base.gd" id="1_base"]
 [ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/MoldsmalNPC.tscn" id="mon_moldsmal"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(12, 44)
 
@@ -85,3 +87,6 @@ door_direction = "east"
 shape = SubResource("DoorShape2")
 
 [node name="MonsterSpawns" type="Node2D" parent="."]
+
+[node name="Moldsmal_1" parent="Objects" instance=ExtResource("mon_moldsmal")]
+position = Vector2(160, 250)

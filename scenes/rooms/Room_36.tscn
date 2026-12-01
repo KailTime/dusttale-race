@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
 [ext_resource type="Texture2D" path="res://sprites/ruins/rooms/36_pillar_upper.png" id="bg_room"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/MigospNPC.tscn" id="mon_migosp"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(12, 44)
 
@@ -91,3 +93,6 @@ door_direction = "east"
 shape = SubResource("DoorShape2")
 
 [node name="MonsterSpawns" type="Node2D" parent="."]
+
+[node name="Migosp_1" parent="Objects" instance=ExtResource("mon_migosp")]
+position = Vector2(45, 179)

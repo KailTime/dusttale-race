@@ -1,0 +1,35 @@
+keys,ru,en
+MENU_PLAY,Играть (1 на 1),Play (1 vs 1)
+MENU_TEST,Тест (офлайн),Test (Offline)
+MENU_ACHIEVEMENTS,Достижения,Achievements
+MENU_SETTINGS,Настройки,Settings
+MENU_CREDITS,Авторы,Credits
+MENU_EXIT,Выход,Exit
+MENU_SUBTITLE,фан-игра по Undertale,an Undertale fan game
+MENU_HINT,Z: выбрать    X: назад,Z: Select    X: Back
+SET_TITLE,— НАСТРОЙКИ —,— SETTINGS —
+SET_LANGUAGE,Язык,Language
+SET_LANG_NAME,Русский,English
+SET_TUTORIAL,Обучение,Tutorial
+SET_TUTORIAL_ON,Пройти,Play it
+SET_TUTORIAL_SKIP,Пропустить,Skip
+SET_BACK,Назад,Back
+SET_HINT,↑ ↓ выбрать    ← → Z изменить    X назад,↑ ↓ choose    ← → Z change    X back
+SET_NOTE_LANGUAGE,"Пока переведено только меню, диалоги — на русском.","Only the menus are translated so far; dialogues are in Russian."
+SET_NOTE_TUTORIAL,"Пропустить: Человек начинает после Манекена, Санс — после Фроггита с телефоном. Каждый игрок выбирает за себя.","Skip: the Human starts after the Dummy, Sans after the Froggit with the phone. Each player chooses for themselves."
+CR_TITLE,DUSTTALE RACE,DUSTTALE RACE
+CR_TAGLINE,"Бесплатная фан-игра по Undertale. Не связана с Toby Fox.","A free Undertale fan game. Not affiliated with Toby Fox."
+CR_GAME,— ИГРА —,— GAME —
+CR_GAME_BY,"Идея, сюжет, дизайн, комнаты, код","Idea, story, design, rooms, code"
+CR_UNDERTALE,— UNDERTALE —,— UNDERTALE —
+CR_UNDERTALE_TEXT,"Undertale © Toby Fox. Мир, персонажи, спрайты и звуки принадлежат ему.","Undertale © Toby Fox. The world, characters, sprites and sounds belong to him."
+CR_SPRITES,— СПРАЙТЫ —,— SPRITES —
+CR_INSPIRED,— ВДОХНОВЕНИЕ —,— INSPIRED BY —
+CR_FONT,— ШРИФТ —,— FONT —
+CR_MUSIC,— МУЗЫКА —,— MUSIC —
+CR_MUSIC_SUNO,«Кокакольчик» — сделано в Suno,"""Kokacolshik"" — made with Suno"
+CR_ENGINE,— ДВИЖОК —,— ENGINE —
+CR_THANKS,— СПАСИБО —,— THANKS —
+CR_THANKS_TEXT,"Всем, кто играл, тестировал и ждал эти 8 месяцев.","Everyone who played, tested and waited these 8 months."
+CR_THANKS_YOU,И тебе — за то, что играешь.,And you — for playing.
+CR_HINT,↑ ↓ листать    X закрыть,↑ ↓ scroll    X close

@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/rooms/room_base.gd" id="1_base"]
 [ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/WhimsunNPC.tscn" id="mon_whimsun"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(12, 44)
 
@@ -72,3 +74,6 @@ door_direction = "east"
 shape = SubResource("DoorShape1")
 
 [node name="MonsterSpawns" type="Node2D" parent="."]
+
+[node name="Whimsun_1" parent="Objects" instance=ExtResource("mon_whimsun")]
+position = Vector2(178, 135)

@@ -2,10 +2,9 @@
 
 [ext_resource type="Script" uid="uid://b5eu4y33634em" path="res://scripts/rooms/room_base.gd" id="1_base"]
 [ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="2_door"]
+[ext_resource type="PackedScene" path="res://scenes/objects/DummyNPC.tscn" id="9_dummy"]
 [ext_resource type="Texture2D" uid="uid://dw233p1d0q8c3" path="res://sprites/ruins/rooms/06_door_room.png" id="bg_room"]
 [ext_resource type="PackedScene" path="res://scenes/objects/RuinsSpikes.tscn" id="spikes"]
-
-[ext_resource type="PackedScene" path="res://scenes/objects/DummyNPC.tscn" id="9_dummy"]
 
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(12, 44)
@@ -50,6 +49,9 @@ position = Vector2(48, 170.5)
 [node name="SpawnFromRoom07" type="Marker2D" parent="SpawnPoints" unique_id=385124307]
 position = Vector2(190, 107)
 
+[node name="SpawnFromRoom27" type="Marker2D" parent="SpawnPoints" unique_id=426241549]
+position = Vector2(189, 208)
+
 [node name="SavePointSpawns" type="Node2D" parent="." unique_id=866833574]
 
 [node name="Objects" type="Node2D" parent="." unique_id=821146051]
@@ -80,20 +82,16 @@ size_tiles = Vector2i(1, 2)
 group = "exit"
 trap_room = "Room_05"
 
-[node name="DummyNPC" parent="Objects" instance=ExtResource("9_dummy")]
-position = Vector2(190, 165)
+[node name="DummyNPC" parent="Objects" unique_id=2082466822 instance=ExtResource("9_dummy")]
+position = Vector2(247, 135)
 
-[node name="MonsterSpawns" type="Node2D" parent="." unique_id=1123676342]
-
-[node name="SpawnFromRoom27" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(189, 208)
-
-[node name="Door_ToRoom27" type="Area2D" parent="Objects"]
+[node name="Door_ToRoom27" type="Area2D" parent="Objects" unique_id=133358501]
 position = Vector2(189, 234)
 script = ExtResource("2_door")
 target_room = "Room_27"
 spawn_name = "SpawnFromRoom06"
-door_direction = "south"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom27"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom27" unique_id=138570711]
 shape = SubResource("DoorShape_ToRoom27")
+
+[node name="MonsterSpawns" type="Node2D" parent="." unique_id=1123676342]

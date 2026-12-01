@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/rooms/room_base.gd" id="1_base"]
 [ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/CandyBowl.tscn" id="9_bowl"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(44, 12)
 
@@ -69,3 +71,6 @@ door_direction = "east"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom25"]
 shape = SubResource("DoorShape_ToRoom25")
+
+[node name="CandyBowl" parent="Objects" instance=ExtResource("9_bowl")]
+position = Vector2(88, 122)

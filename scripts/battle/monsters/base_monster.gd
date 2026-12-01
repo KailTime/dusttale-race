@@ -123,6 +123,8 @@ static func create_for_enemy(p_enemy_data: EnemyData) -> BaseMonster:
 		return JamalMonster.new()
 	elif "human" in ename or "человек" in ename:
 		return HumanMonster.new()
+	elif "toriel" in ename or "ториэль" in ename:
+		return TorielMonster.new()
 	elif "dummy" in ename or "манекен" in ename:
 		return RuinsMonster.new()      # ACTs from its data, no bullets: it just stands there
 	# Any other monster described fully by its EnemyData (Whimsun, Loox ...).

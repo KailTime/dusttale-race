@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/battle/enemy_data.gd" id="1_data"]
 [ext_resource type="Texture2D" path="res://sprites/enemies/dummy/battle/dummy_0.png" id="f0"]
-[ext_resource type="Texture2D" path="res://sprites/enemies/dummy/battle/dummy_1.png" id="f1"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/dummy/overworld/dummy_torn.png" id="torn"]
 
 [resource]
 script = ExtResource("1_data")
@@ -12,8 +12,9 @@ attack = 0
 defense = 0
 exp_reward = 0
 gold_reward = 0
+training = true
+torn_sprite = ExtResource("torn")
 sprite = ExtResource("f0")
-sprite_frame2 = ExtResource("f1")
 battle_scale = 1.0
 act_options = Array[String](["Check", "Поговорить"])
 check_description = "Тренировочный манекен. Набит ватой. Не дерётся."

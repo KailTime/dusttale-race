@@ -3,18 +3,10 @@
 [ext_resource type="Script" uid="uid://b5eu4y33634em" path="res://scripts/rooms/room_base.gd" id="1_base"]
 [ext_resource type="Texture2D" uid="uid://6jnulrvwq372" path="res://sprites/ruins/ruins_start.png" id="2_bg"]
 [ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="3_door"]
-[ext_resource type="Script" uid="uid://4ktvw4iv4vl6" path="res://scripts/objects/chest.gd" id="4_chest"]
-[ext_resource type="Texture2D" uid="uid://dl7vaj8ehey6l" path="res://sprites/general/chest.png" id="5_chest_tex"]
 [ext_resource type="PackedScene" path="res://scenes/objects/JamalNPC.tscn" id="6_jamal"]
 
 [sub_resource type="RectangleShape2D" id="DoorUpShape"]
 size = Vector2(40, 14)
-
-[sub_resource type="RectangleShape2D" id="ChestUseShape"]
-size = Vector2(30, 29.5)
-
-[sub_resource type="RectangleShape2D" id="ChestSolidShape"]
-size = Vector2(19, 18)
 
 [node name="Room01" type="Node2D" unique_id=425719756]
 script = ExtResource("1_base")
@@ -72,26 +64,6 @@ shape = SubResource("DoorUpShape")
 
 [node name="JamalNPC" parent="Objects" unique_id=150290095 instance=ExtResource("6_jamal")]
 position = Vector2(251, 48)
-
-[node name="Chest_01" type="Area2D" parent="Objects" unique_id=1069198152]
-position = Vector2(330, 75)
-script = ExtResource("4_chest")
-starting_items = Array[String](["heal_small", "candy"])
-
-[node name="useCol" type="CollisionShape2D" parent="Objects/Chest_01" unique_id=802625539]
-position = Vector2(-29, 9)
-shape = SubResource("ChestUseShape")
-
-[node name="Sprite2D" type="Sprite2D" parent="Objects/Chest_01" unique_id=1747197627]
-position = Vector2(-29, 9)
-texture = ExtResource("5_chest_tex")
-
-[node name="SolidBody" type="StaticBody2D" parent="Objects/Chest_01" unique_id=1376097426]
-position = Vector2(-30, 16)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Chest_01/SolidBody" unique_id=150641318]
-position = Vector2(0.5, -7)
-shape = SubResource("ChestSolidShape")
 
 [node name="MonsterSpawns" type="Node2D" parent="." unique_id=337030739]
 position = Vector2(730, -56)

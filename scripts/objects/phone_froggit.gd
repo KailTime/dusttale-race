@@ -11,6 +11,11 @@ const SANS_INTRO := preload("res://scripts/story/sans_intro.gd")
 @export_multiline var meet_text := "* Фроггит: Ква! Ты кто?.. Ториэль просила присмотреть за домом.\n* Фроггит: Она дала мне телефон. На всякий случай.\n* Санс: . . ."
 
 
+func _ready() -> void:
+	super._ready()
+	hunts_human = false          # it waits by the house for Sans
+
+
 func _show_step_0() -> void:
 	if is_instance_valid(choice_container):
 		choice_container.visible = false

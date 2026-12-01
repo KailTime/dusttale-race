@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/rooms/room_base.gd" id="1_base"]
 [ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/FroggitNPC.tscn" id="mon_froggit"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(44, 12)
 
@@ -101,3 +103,6 @@ door_direction = "north"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom24"]
 shape = SubResource("DoorShape_ToRoom24")
+
+[node name="Froggit_1" parent="Objects" instance=ExtResource("mon_froggit")]
+position = Vector2(229, 98)

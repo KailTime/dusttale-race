@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
 [ext_resource type="Script" path="res://scripts/objects/fall_hole.gd" id="fall_hole"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/VegetoidNPC.tscn" id="mon_vegetoid"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(12, 44)
 
@@ -88,3 +90,6 @@ position = Vector2(190.5, 95.5)
 shape = SubResource("FallHoleShape0")
 
 [node name="MonsterSpawns" type="Node2D" parent="."]
+
+[node name="Vegetoid_1" parent="Objects" instance=ExtResource("mon_vegetoid")]
+position = Vector2(191, 96)

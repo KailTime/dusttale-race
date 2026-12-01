@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/objects/candy_bowl.gd" id="1_bowl"]
+
+[sub_resource type="RectangleShape2D" id="Use"]
+size = Vector2(40, 34)
+
+[sub_resource type="RectangleShape2D" id="Solid"]
+size = Vector2(22, 10)
+
+[node name="CandyBowl" type="Area2D"]
+script = ExtResource("1_bowl")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -6)
+shape = SubResource("Use")
+
+[node name="SolidBody" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SolidBody"]
+position = Vector2(0, -4)
+shape = SubResource("Solid")

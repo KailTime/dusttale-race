@@ -275,6 +275,14 @@ class MapView extends Control:
 		if big and map.viewer() == "sans" and rects.has(map.cursor_room):
 			var c: Rect2 = rects[map.cursor_room]
 			draw_rect(Rect2((c.position - origin) * zoom - Vector2(3, 3), c.size * zoom + Vector2(6, 6)), map.C_CURSOR, false, 2.0)
+		# "Помеченная карта" in the bag: this round's save points, a little star in their room
+		if "marked_map" in GameManager.world_state[map.viewer()].get("inventory", []) and map.world:
+			for sp in map.world.round_layout.get("savepoints", []):
+				if rects.has(sp[0]):
+					var c: Vector2 = (rects[sp[0]].get_center() - origin) * zoom
+					var r := 3.0 if not big else 5.0
+					draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r * 1.6), c + Vector2(r, 0),
+						c + Vector2(0, r * 1.6), c + Vector2(-r, 0)]), map.C_YELLOW)
 		# where I am: a blinking frame and my soul colour in the middle
 		if rects.has(here):
 			var r: Rect2 = rects[here]

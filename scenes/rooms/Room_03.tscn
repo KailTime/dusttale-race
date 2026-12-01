@@ -85,6 +85,3 @@ door_direction = "north"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom04" unique_id=1562921000]
 shape = SubResource("DoorUpShape")
 
-[node name="Pickup_Knife" parent="Objects" unique_id=773776513 instance=ExtResource("4_pickup")]
-position = Vector2(206, 300)
-item_id = "knife"

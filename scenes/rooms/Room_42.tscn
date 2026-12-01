@@ -5,6 +5,10 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/PhoneFroggitNPC.tscn" id="3_phone_froggit"]
 [ext_resource type="Texture2D" path="res://sprites/ruins/rooms/42_tree_yard.png" id="bg_room"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/ItemPickup.tscn" id="it_pickup"]
+
+[ext_resource type="PackedScene" path="res://scenes/objects/TorielHomeNPC.tscn" id="t_home"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(44, 12)
 
@@ -76,3 +80,10 @@ shape = SubResource("DoorShape1")
 position = Vector2(148, 200)
 
 [node name="MonsterSpawns" type="Node2D" parent="."]
+
+[node name="Pickup_DryBranch" parent="Objects" instance=ExtResource("it_pickup")]
+position = Vector2(203, 332)
+item_id = "dry_branch"
+
+[node name="TorielHome" parent="Objects" instance=ExtResource("t_home")]
+position = Vector2(112, 140)

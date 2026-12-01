@@ -4,6 +4,11 @@
 [ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
 [ext_resource type="Texture2D" path="res://sprites/ruins/rooms/51_exit_flowey.png" id="bg_room"]
 
+[ext_resource type="Script" path="res://scripts/objects/exit_snowdin.gd" id="exit_snow"]
+
+[sub_resource type="RectangleShape2D" id="ExitShape"]
+size = Vector2(44, 14)
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(44, 12)
 
@@ -31,7 +36,7 @@ centered = false
 
 [node name="FloorOutline" type="CollisionPolygon2D" parent="Walls"]
 build_mode = 1
-polygon = PackedVector2Array(150, 244, 150, 75, 8, 75, 8, 244, 57, 244, 57, 252, 101, 252, 101, 244)
+polygon = PackedVector2Array(150, 244, 150, 75, 101, 75, 101, 36, 57, 36, 57, 75, 8, 75, 8, 244, 57, 244, 57, 252, 101, 252, 101, 244)
 
 [node name="SpawnPoints" type="Node2D" parent="."]
 
@@ -53,3 +58,10 @@ door_direction = "south"
 shape = SubResource("DoorShape0")
 
 [node name="MonsterSpawns" type="Node2D" parent="."]
+
+[node name="ExitToSnowdin" type="Area2D" parent="Objects"]
+position = Vector2(79, 44)
+script = ExtResource("exit_snow")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/ExitToSnowdin"]
+shape = SubResource("ExitShape")

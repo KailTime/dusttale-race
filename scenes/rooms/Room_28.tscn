@@ -5,6 +5,8 @@
 [ext_resource type="Texture2D" path="res://sprites/ruins/rooms/28_hall_holes.png" id="bg_room"]
 [ext_resource type="Script" path="res://scripts/objects/fall_hole.gd" id="fall_hole"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/LooxNPC.tscn" id="mon_loox"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(12, 44)
 
@@ -145,3 +147,6 @@ spawn_name = "FallFromRoom28"
 shape = SubResource("FallPatch")
 
 [node name="MonsterSpawns" type="Node2D" parent="."]
+
+[node name="Loox_1" parent="Objects" instance=ExtResource("mon_loox")]
+position = Vector2(189, 208)

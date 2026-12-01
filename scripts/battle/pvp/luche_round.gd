@@ -582,7 +582,6 @@ func _set_mode(mode: String) -> void:
 		if phase == "fight":
 			blue_left = BLUE_TIME
 			blue.set_gravity(Vector2.DOWN)
-			_popup("СИНЯЯ ДУША", Color(0.3, 0.55, 1.0))
 	else:
 		soul.texture = _tex_yellow
 		soul.hframes = 8
@@ -1034,7 +1033,7 @@ func _refresh_hud() -> void:
 		if phase == "ascent":
 			mode_line = "↑ — прыжок, ←/→ — движение"
 		elif soul_mode == "blue":
-			mode_line = "СИНЯЯ ДУША: ↑ — прыжок (%.0f)" % ceilf(blue_left)
+			mode_line = "↑ — прыжок (%.0f)" % ceilf(blue_left)
 		food_label.text = "%s\nX — рывок\nC — съесть (еды: %d)" % [mode_line, food_left()]
 
 
