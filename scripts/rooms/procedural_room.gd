@@ -1,4 +1,6 @@
-extends Node2D
+# Grey-box placeholder room: draws itself and builds its walls and doors in code.
+# Replace with a real scene made from _RoomTemplate.tscn.
+extends RoomBase
 
 @export var room_title := "RUINS - QUIET HALL"
 @export var next_room := ""
@@ -18,6 +20,7 @@ func _ready() -> void:
 	_add_wall(Vector2(770, 474), Vector2(120, 38))
 	_add_door(Vector2(58, 392), previous_room, "SpawnFromNext")
 	_add_door(Vector2(1094, 392), next_room, "SpawnFromPrevious")
+	super._ready()
 
 func _draw() -> void:
 	draw_rect(Rect2(48, 72, 1056, 576), Color("10101a"), true)

@@ -1,22 +1,79 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cq3kw5yka4pwf"]
 
-[ext_resource type="Script" path="res://scripts/rooms/procedural_room.gd" id="1"]
+[ext_resource type="Script" uid="uid://b5eu4y33634em" path="res://scripts/rooms/room_base.gd" id="1_base"]
+[ext_resource type="Texture2D" uid="uid://dmr1d8jawl07t" path="res://sprites/ruins/ruins4.png" id="2_bg"]
+[ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="3_door"]
+[ext_resource type="PackedScene" path="res://scenes/objects/ItemPickup.tscn" id="4_pickup"]
 
-[node name="Room04" type="Node2D"]
-script = ExtResource("1")
-room_title = "RUINS - OLD CROSSING"
-previous_room = "Room_03"
+[sub_resource type="RectangleShape2D" id="DoorDownShape"]
+size = Vector2(34, 10)
 
-[node name="SpawnPoints" type="Node2D" parent="."]
+[sub_resource type="RectangleShape2D" id="DoorUpShape"]
+size = Vector2(36, 12)
 
-[node name="SpawnFromPrevious" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(100, 392)
+[node name="Room04" type="Node2D" unique_id=1774841827]
+script = ExtResource("1_base")
+map_rect = Rect2(22, 77, 10, 7)
 
-[node name="SpawnFromNext" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(1050, 392)
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1959570576]
+z_index = -1
+offset_left = -600.0
+offset_top = -400.0
+offset_right = 900.0
+offset_bottom = 700.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
 
-[node name="SpawnHuman" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(100, 392)
+[node name="Background" type="Sprite2D" parent="." unique_id=921814523]
+texture = ExtResource("2_bg")
+centered = false
 
-[node name="SpawnSans" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(100, 392)
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=2010160163]
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=327652474]
+
+[node name="FloorOutline" type="CollisionPolygon2D" parent="Walls" unique_id=384971534]
+build_mode = 1
+polygon = PackedVector2Array(10, 100, 30, 100, 30, 80, 91, 80, 91, -4, 132, -4, 132, 80, 213, 80, 213, 100, 232, 100, 232, 120, 252, 120, 252, 180, 213, 220, 150, 220, 150, 245, 112, 245, 112, 220, 68, 220, 10, 180)
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=342370649]
+
+[node name="SpawnFromPrevious" type="Marker2D" parent="SpawnPoints" unique_id=190927990]
+position = Vector2(131, 200)
+
+[node name="SpawnFromNext" type="Marker2D" parent="SpawnPoints" unique_id=449514130]
+position = Vector2(111, 95)
+
+[node name="SpawnHuman" type="Marker2D" parent="SpawnPoints" unique_id=327938212]
+position = Vector2(131, 150)
+
+[node name="SpawnSans" type="Marker2D" parent="SpawnPoints" unique_id=2066767903]
+position = Vector2(131, 150)
+
+[node name="SavePointSpawns" type="Node2D" parent="." unique_id=1710764167]
+
+[node name="Objects" type="Node2D" parent="." unique_id=1974564640]
+
+[node name="Door_ToRoom03" type="Area2D" parent="Objects" unique_id=1103623363]
+position = Vector2(131, 236)
+script = ExtResource("3_door")
+target_room = "Room_03"
+spawn_name = "SpawnFromNext"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom03" unique_id=1740264916]
+shape = SubResource("DoorDownShape")
+
+[node name="Door_ToRoom05" type="Area2D" parent="Objects" unique_id=1762062819]
+position = Vector2(111.5, 6)
+script = ExtResource("3_door")
+target_room = "Room_05"
+spawn_name = "SpawnFromPrevious"
+door_direction = "north"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom05" unique_id=1890453588]
+position = Vector2(0.5, 59)
+shape = SubResource("DoorUpShape")
+
+[node name="Pickup_Ribbon" parent="Objects" unique_id=1751959547 instance=ExtResource("4_pickup")]
+position = Vector2(190, 160)
+item_id = "ribbon"

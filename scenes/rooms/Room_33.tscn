@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/rooms/room_base.gd" id="1_base"]
+[ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
+[ext_resource type="Texture2D" path="res://sprites/ruins/rooms/33_hole_room_4.png" id="bg_room"]
+
+[sub_resource type="RectangleShape2D" id="DoorShape0"]
+size = Vector2(44, 12)
+
+[node name="Room33" type="Node2D"]
+editor_description = "33_hole_room_4"
+script = ExtResource("1_base")
+map_rect = Rect2(300, 82, 4, 3)
+
+[node name="Backdrop" type="ColorRect" parent="."]
+z_index = -1
+offset_left = -600.0
+offset_top = -400.0
+offset_right = 740.0
+offset_bottom = 500.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Background" type="Sprite2D" parent="."]
+texture = ExtResource("bg_room")
+centered = false
+
+[node name="TileMapLayer" type="TileMapLayer" parent="."]
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="FloorOutline" type="CollisionPolygon2D" parent="Walls"]
+build_mode = 1
+polygon = PackedVector2Array(0, 40, 0, 99, 139, 99, 139, 35, 78, 35, 77, 40, 40, 40, 39, 8, 20, 8, 20, 39)
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="SpawnFromRoom28" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(30, 48)
+
+[node name="FallFromRoom28" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(108, 55)
+
+[node name="SavePointSpawns" type="Node2D" parent="."]
+
+[node name="Objects" type="Node2D" parent="."]
+
+[node name="Door_ToRoom28" type="Area2D" parent="Objects"]
+position = Vector2(30, 22)
+script = ExtResource("2_door")
+target_room = "Room_28"
+spawn_name = "SpawnFromRoom33"
+door_direction = "north"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom28"]
+shape = SubResource("DoorShape0")
+
+[node name="MonsterSpawns" type="Node2D" parent="."]

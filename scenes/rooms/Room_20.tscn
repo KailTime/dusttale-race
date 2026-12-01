@@ -1,0 +1,88 @@
+[gd_scene format=3 uid="uid://cu5dw2hd7bjw"]
+
+[ext_resource type="Script" uid="uid://b5eu4y33634em" path="res://scripts/rooms/room_base.gd" id="1_base"]
+[ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="2_door"]
+[ext_resource type="Texture2D" uid="uid://ct0c0y0f54pbh" path="res://sprites/ruins/rooms/20_crossroad.png" id="bg_room"]
+
+[sub_resource type="RectangleShape2D" id="DoorShape0"]
+size = Vector2(12, 44)
+
+[sub_resource type="RectangleShape2D" id="DoorShape1"]
+size = Vector2(12, 44)
+
+[sub_resource type="RectangleShape2D" id="DoorShape2"]
+size = Vector2(44, 12)
+
+[node name="Room20" type="Node2D" unique_id=793468229]
+editor_description = "20_crossroad — frame room. Put the picture into Background, drag Walls/FloorOutline along its floor."
+script = ExtResource("1_base")
+map_rect = Rect2(274, 75, 6, 13)
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1544340944]
+z_index = -1
+offset_left = -600.0
+offset_top = -400.0
+offset_right = 820.0
+offset_bottom = 655.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Background" type="Sprite2D" parent="." unique_id=1773243593]
+texture = ExtResource("bg_room")
+centered = false
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=1538998130]
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=945485947]
+
+[node name="FloorOutline" type="CollisionPolygon2D" parent="Walls" unique_id=363416642]
+build_mode = 1
+polygon = PackedVector2Array(188, 0, 149, 0, 150, 125, 129, 126, 128, 162, 93, 161, 89, 163, 88, 126, 9, 126, 9, 162, 5, 166, 0, 166, 0, 205, 5, 205, 9, 209, 9, 245, 88, 245, 88, 211, 94, 207, 123, 207, 129, 211, 129, 245, 208, 245, 208, 209, 212, 205, 219, 205, 219, 166, 212, 166, 208, 162, 208, 126, 187, 125)
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=1537122264]
+
+[node name="SpawnFromRoom19" type="Marker2D" parent="SpawnPoints" unique_id=1312198924]
+position = Vector2(48, 185.5)
+
+[node name="SpawnFromRoom21" type="Marker2D" parent="SpawnPoints" unique_id=1508839197]
+position = Vector2(172, 185.5)
+
+[node name="SpawnFromRoom22" type="Marker2D" parent="SpawnPoints" unique_id=1574631682]
+position = Vector2(169, 142)
+
+[node name="SavePointSpawns" type="Node2D" parent="." unique_id=2026013781]
+
+[node name="Objects" type="Node2D" parent="." unique_id=1942569752]
+
+[node name="Door_ToRoom19" type="Area2D" parent="Objects" unique_id=677875218]
+position = Vector2(14, 185.5)
+script = ExtResource("2_door")
+target_room = "Room_19"
+spawn_name = "SpawnFromRoom20"
+door_direction = "west"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom19" unique_id=926811825]
+shape = SubResource("DoorShape0")
+
+[node name="Door_ToRoom21" type="Area2D" parent="Objects" unique_id=752105240]
+position = Vector2(206, 185.5)
+script = ExtResource("2_door")
+target_room = "Room_21"
+spawn_name = "SpawnFromRoom20"
+door_direction = "east"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom21" unique_id=1250873978]
+shape = SubResource("DoorShape1")
+
+[node name="Door_ToRoom22" type="Area2D" parent="Objects" unique_id=1709424760]
+position = Vector2(169, 6)
+script = ExtResource("2_door")
+target_room = "Room_22"
+spawn_name = "SpawnFromRoom20"
+door_direction = "north"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom22" unique_id=2032016593]
+position = Vector2(0, 108)
+shape = SubResource("DoorShape2")
+
+[node name="MonsterSpawns" type="Node2D" parent="." unique_id=1755240532]

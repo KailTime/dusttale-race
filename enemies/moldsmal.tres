@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_data.gd" id="1_data"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/moldsmal/battle/moldsmal_0.png" id="f0"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/moldsmal/battle/moldsmal_1.png" id="f1"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/moldsmal/attacks/moldsmal_bullet_0.png" id="b0"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/moldsmal/attacks/moldsmal_bullet_1.png" id="b1"]
+
+[resource]
+script = ExtResource("1_data")
+name = "Moldsmal"
+max_hp = 24
+attack = 3
+defense = 1
+exp_reward = 4
+gold_reward = 3
+sprite = ExtResource("f0")
+sprite_frame2 = ExtResource("f1")
+battle_scale = 1.3
+act_options = Array[String](["Check", "Покачаться", "Потрогать"])
+check_description = "Желе. Просто желе. Очень довольное собой желе."
+check_description_sans = "колышется. я тоже иногда так делаю, когда лень вставать."
+encounter_text = "Молдсмол колышется в углу."
+speech_quotes = Array[String](["Бульк.", "*чавк*", "Ммм-хмм."])
+act_texts = {
+"Покачаться": "* Ты покачиваешься из стороны в сторону.\n* Молдсмол покачивается в такт. Вы поняли друг друга.",
+"Потрогать": "* Ты тыкаешь Молдсмола пальцем.\n* Палец липкий. Молдсмол доволен."
+}
+spare_acts = Array[String](["Покачаться"])
+spared_quote = "*довольно булькает*"
+sans_meet_text = "* Молдсмол: Бульк?\n* Санс: . . ."
+bullet_textures = Array[Texture2D]([ExtResource("b0"), ExtResource("b1")])
+attack_style = "bounce"
+bullet_count = 7

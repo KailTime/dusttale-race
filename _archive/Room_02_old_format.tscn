@@ -1,0 +1,133 @@
+[gd_scene format=3 uid="uid://gdk0o2n5cxxc"]
+
+[ext_resource type="Script" path="res://scripts/rooms/room_base.gd" id="9_roombase"]
+[ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="1_37k4q"]
+[ext_resource type="Texture2D" uid="uid://bj02g7ogbec45" path="res://sprites/ruins/ruins_seconds.png" id="1_dmh8q"]
+[ext_resource type="Script" uid="uid://4ktvw4iv4vl6" path="res://scripts/objects/chest.gd" id="2_dmh8q"]
+[ext_resource type="Texture2D" uid="uid://dl7vaj8ehey6l" path="res://sprites/general/chest.png" id="4_nxcgc"]
+[ext_resource type="PackedScene" uid="uid://d0wmhop01vhki" path="res://scenes/objects/FroggitNPC.tscn" id="5_froggit"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_nxcgc"]
+size = Vector2(41.25, 11.125)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dmh8q"]
+size = Vector2(31, 32)
+
+[sub_resource type="RectangleShape2D" id="ChestSolid02"]
+size = Vector2(19, 18)
+
+[sub_resource type="RectangleShape2D" id="DoorRoom03Shape"]
+size = Vector2(40, 14)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_o4tlb"]
+size = Vector2(294, 21)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_r7aro"]
+size = Vector2(20, 321.5)
+
+[sub_resource type="RectangleShape2D" id="WallBottomLeft02"]
+size = Vector2(125, 21)
+
+[sub_resource type="RectangleShape2D" id="WallBottomRight02"]
+size = Vector2(127, 21)
+
+[node name="Room02" type="Node2D" unique_id=1562573624]
+script = ExtResource("9_roombase")
+map_rect = Rect2(22, 102, 10, 13)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=620522805]
+position = Vector2(522.5, 306.5)
+texture = ExtResource("1_dmh8q")
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=548637067]
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=1290020304]
+
+[node name="SpawnSans" type="Marker2D" parent="SpawnPoints" unique_id=983235303]
+position = Vector2(527, 371)
+
+[node name="SpawnFromRoom01" type="Marker2D" parent="SpawnPoints" unique_id=2143530766]
+position = Vector2(522, 429)
+
+[node name="SpawnFromNext" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(527, 256)
+
+[node name="SavePointSpawns" type="Node2D" parent="." unique_id=2096170105]
+position = Vector2(423, 235)
+
+[node name="Spawn_1" type="Marker2D" parent="SavePointSpawns" unique_id=1724548974]
+position = Vector2(186, 16)
+
+[node name="Spawn_2" type="Marker2D" parent="SavePointSpawns" unique_id=1403288914]
+position = Vector2(3, 63)
+
+[node name="Objects" type="Node2D" parent="." unique_id=344818999]
+
+[node name="FroggitNPC" parent="Objects" unique_id=1987654321 instance=ExtResource("5_froggit")]
+position = Vector2(450, 310)
+
+[node name="Door_ToRoom01" type="Area2D" parent="Objects" unique_id=1547604775]
+position = Vector2(386, 48)
+script = ExtResource("1_37k4q")
+target_room = "Room_01"
+spawn_name = "SpawnFromRoom02"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom01" unique_id=1898796]
+position = Vector2(138, 406)
+shape = SubResource("RectangleShape2D_nxcgc")
+
+[node name="Chest_01" type="Area2D" parent="Objects" unique_id=30172816]
+position = Vector2(613, 294)
+script = ExtResource("2_dmh8q")
+
+[node name="useCol" type="CollisionShape2D" parent="Objects/Chest_01" unique_id=1749971986]
+position = Vector2(0.5, 0)
+shape = SubResource("RectangleShape2D_dmh8q")
+
+[node name="Sprite2D" type="Sprite2D" parent="Objects/Chest_01" unique_id=2078836001]
+texture = ExtResource("4_nxcgc")
+
+[node name="SolidBody" type="StaticBody2D" parent="Objects/Chest_01" unique_id=170468494]
+position = Vector2(30, 16)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Chest_01/SolidBody" unique_id=1983080294]
+position = Vector2(-29.5, -16)
+shape = SubResource("ChestSolid02")
+
+[node name="Door_ToRoom03" type="Area2D" parent="Objects" unique_id=1831424435]
+position = Vector2(1100, 392)
+script = ExtResource("1_37k4q")
+target_room = "Room_03"
+spawn_name = "SpawnFromPrevious"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom03" unique_id=1043592361]
+position = Vector2(-573, -159)
+shape = SubResource("DoorRoom03Shape")
+
+[node name="MonsterSpawns" type="Node2D" parent="." unique_id=1633444764]
+position = Vector2(-73, 385)
+
+[node name="Spawn_01" type="Marker2D" parent="MonsterSpawns" unique_id=713407846]
+position = Vector2(1, -5)
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="Top" type="CollisionShape2D" parent="Walls"]
+position = Vector2(525, 147)
+shape = SubResource("RectangleShape2D_o4tlb")
+
+[node name="BottomLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(440.5, 457)
+shape = SubResource("WallBottomLeft02")
+
+[node name="BottomRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(608.5, 457)
+shape = SubResource("WallBottomRight02")
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(378, 299)
+shape = SubResource("RectangleShape2D_r7aro")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(671, 304)
+shape = SubResource("RectangleShape2D_r7aro")

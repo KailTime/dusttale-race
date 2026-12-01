@@ -19,6 +19,24 @@ func _ready() -> void:
 	add_to_group("human")
 	position = GameManager.get_human()["pos"]
 	GameManager.player_switched.connect(_on_player_switched)
+	
+	set_collision_layer_value(2, true) # human
+	set_collision_mask_value(1, true)  # world
+	set_collision_mask_value(2, true)  # other humans
+	set_collision_mask_value(3, true)  # sans
+	
+	if GameManager.is_multiplayer:
+		var auth_id = GameManager.human_peer_id
+		set_multiplayer_authority(auth_id)
+		var sync = MultiplayerSynchronizer.new()
+		sync.name = "MultiplayerSynchronizer"
+		sync.replication_config = SceneReplicationConfig.new()
+		sync.replication_config.add_property(".:position")
+		sync.replication_config.add_property("AnimatedSprite2D:animation")
+		sync.replication_config.add_property("AnimatedSprite2D:frame")
+		add_child(sync)
+		sync.set_multiplayer_authority(auth_id)
+		
 	_update_control()
 
 
@@ -27,7 +45,10 @@ func _on_player_switched() -> void:
 
 
 func _update_control() -> void:
-	is_controlled = (GameManager.controlled_player == GameManager.PlayerType.HUMAN)
+	if GameManager.is_multiplayer:
+		is_controlled = (multiplayer.get_unique_id() == get_multiplayer_authority())
+	else:
+		is_controlled = (GameManager.controlled_player == GameManager.PlayerType.HUMAN)
 
 
 func _physics_process(_delta: float) -> void:
@@ -59,6 +80,16 @@ func _physics_process(_delta: float) -> void:
 
 	if Input.is_action_just_pressed("interact"):
 		_try_interact()
+		
+	# DEBUG: kill key (simulates death / soul break). Debug builds only;
+	# F9 because K is one of Sans's combo keys.
+	if OS.is_debug_build() and Input.is_physical_key_pressed(KEY_F9):
+		die()
+
+
+func die() -> void:
+	print("[Human] Soul broken! Rolling back...")
+	GameManager.rollback()
 
 
 func _try_interact() -> void:
@@ -76,7 +107,12 @@ func _update_animation(direction: Vector2) -> void:
 		last_direction = direction
 
 	if direction == Vector2.ZERO:
-		anim.stop()
+		# Standing and facing the camera: the dedicated front-facing frame.
+		var facing_down = last_direction.y > 0 and abs(last_direction.y) >= abs(last_direction.x)
+		if facing_down and anim.sprite_frames.has_animation("FriskIdleDown"):
+			anim.play("FriskIdleDown")
+		else:
+			anim.stop()
 		return
 
 	# Названия анимаций из World.tscn: FriskWalkDown/Up/Left/Right, FriskRunDown/Up/Left/Right

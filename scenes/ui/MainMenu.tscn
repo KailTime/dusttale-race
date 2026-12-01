@@ -2,5 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bpxu4mcj27psj" path="res://scripts/ui/MainMenu.gd" id="1_vjtqc"]
 
-[node name="MainMenu" type="Node2D" unique_id=182688183]
+[node name="MainMenu" type="Control" unique_id=1910348661]
+layout_mode = 3
+anchors_preset = 0
 script = ExtResource("1_vjtqc")

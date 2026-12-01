@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_data.gd" id="1_data"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/loox/battle/loox_0.png" id="f0"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/loox/battle/loox_1.png" id="f1"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/loox/attacks/loox_bullet_0.png" id="b0"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/loox/attacks/loox_bullet_1.png" id="b1"]
+
+[resource]
+script = ExtResource("1_data")
+name = "Loox"
+max_hp = 40
+attack = 4
+defense = 4
+exp_reward = 7
+gold_reward = 5
+sprite = ExtResource("f0")
+sprite_frame2 = ExtResource("f1")
+battle_scale = 1.3
+act_options = Array[String](["Check", "Не смотреть", "Переглядеть"])
+check_description = "Один глаз — и тот на тебе. Не любит, когда пялятся."
+check_description_sans = "у меня в голове тоже дырки вместо глаз. мы почти родня."
+encounter_text = "Лукс уставился на тебя."
+speech_quotes = Array[String](["Чего уставился?", "Я тебя вижу.", "Моргни, если боишься."])
+act_texts = {
+"Не смотреть": "* Ты смотришь куда угодно, только не на Лукса.\n* Луксу это нравится.",
+"Переглядеть": "* Ты смотришь Луксу прямо в глаз.\n* Он злится. Моргать нечестно!"
+}
+spare_acts = Array[String](["Не смотреть"])
+spared_quote = "Ладно. Ты ничего."
+sans_meet_text = "* Лукс: Чего пялишься, костлявый?\n* Санс: . . ."
+bullet_textures = Array[Texture2D]([ExtResource("b0"), ExtResource("b1")])
+attack_style = "ring"
+bullet_count = 10

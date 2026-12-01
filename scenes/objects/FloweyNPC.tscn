@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/objects/flowey_npc.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://sprites/npc/flowey/flowey_world.png" id="2_tex"]
+
+[sub_resource type="CircleShape2D" id="TalkShape"]
+radius = 30.0
+
+[node name="FloweyNPC" type="Area2D"]
+script = ExtResource("1_script")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -10)
+texture = ExtResource("2_tex")
+hframes = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("TalkShape")

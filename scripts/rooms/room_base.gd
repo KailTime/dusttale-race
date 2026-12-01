@@ -1,85 +1,72 @@
-# room_base.gd — Attach to every Room scene root node
+# room_base.gd — attach to the root node of every room scene.
+#
+# HOW TO ADD A ROOM (start from scenes/rooms/_RoomTemplate.tscn):
+#   1. Duplicate the template as scenes/rooms/Room_XX.tscn. The file name is the
+#      room's ID — world.gd finds rooms by name, there is no list to update.
+#   2. Background: set the texture. It is not centred, so the image's top-left
+#      pixel sits at (0, 0) and image pixels match scene coordinates exactly.
+#   3. Walls/FloorOutline: drag the polygon points along the edge of the floor.
+#      Players stay inside the outline. Turn on grid snap (1 px) while editing.
+#   4. Objects: one door (Area2D + door.gd) per exit. Set target_room to the
+#      other room's ID and spawn_name to a Marker2D under that room's SpawnPoints.
+#   5. SpawnPoints: one Marker2D per way in, placed a step away from the door so
+#      the player does not land on the trigger.
+#   6. Monsters: instance an NPC scene under Objects and give the node a unique
+#      name. Once killed it turns to dust for both players (see world.gd).
+#
+# In debug builds the room checks itself on load and prints what is wrong.
+class_name RoomBase
 extends Node2D
 
-# Override in each room scene to set the room's ID
-@export var room_id: String = "Room_01"
+const ROOMS_DIR := "res://scenes/rooms/"
 
-# Override to register initial state for this room in GameManager
-# Called only once on first load; subsequent loads read existing state
+## Where this room is on the minimap: a rectangle in the pixels of
+## sprites/ui/ruins_map.png (open the picture in Aseprite to read the numbers).
+## Empty = the room is not on the map.
+@export var map_rect := Rect2()
+
+
 func _ready() -> void:
-	_register_initial_state()
-	_apply_world_state()
-	GameManager.state_changed.connect(_apply_world_state)
+	if OS.is_debug_build():
+		_check_room.call_deferred()
 
-# ──────────────────────────────────────────
-#  Register initial state (only if not already in GameManager)
-# ──────────────────────────────────────────
-func _register_initial_state() -> void:
-	# Each room overrides this to add its monsters/chests to GameManager
-	# if they don't already exist (first time loading this room)
-	pass
 
-# ──────────────────────────────────────────
-#  Apply world state to scene visuals
-# ──────────────────────────────────────────
-func _apply_world_state() -> void:
-	_sync_monsters()
-	_sync_chests()
-	_sync_traps()
+func _check_room() -> void:
+	if not has_node("SpawnPoints"):
+		_warn("no SpawnPoints node, so players cannot be placed here")
+	_check_children(self)
 
-func _sync_monsters() -> void:
-	var monsters_node = get_node_or_null("MonsterSpawns")
-	if monsters_node == null:
+
+func _check_children(node: Node) -> void:
+	for child in node.get_children():
+		if (child is CollisionShape2D or child is CollisionPolygon2D) and not node is CollisionObject2D:
+			_warn("%s is not a direct child of a StaticBody2D or Area2D, so it blocks nothing" % get_path_to(child))
+		if "target_room" in child and "spawn_name" in child:
+			_check_door(child)
+		_check_children(child)
+
+
+func _check_door(door: Node) -> void:
+	var target: String = door.target_room
+	var spawn: String = door.spawn_name
+	# A fall hole may land by offset instead of on a spawn point.
+	if spawn == "" and "land_offset" in door and target != "":
+		if not ResourceLoader.exists(ROOMS_DIR + target + ".tscn"):
+			_warn("hole %s drops into %s, which does not exist" % [door.name, target])
 		return
-	# For each spawn point, show/hide monster based on alive state
-	for spawn in monsters_node.get_children():
-		var monster_id = spawn.get_meta("monster_id", "")
-		if monster_id == "":
-			continue
-		var monsters = GameManager.get_monsters()
-		if monsters.has(monster_id):
-			var alive = monsters[monster_id]["alive"]
-			# If you have a monster scene instance as child of spawn:
-			var monster_node = spawn.get_node_or_null("Monster")
-			if monster_node:
-				monster_node.visible = alive
-				if monster_node.has_method("set_process"):
-					monster_node.set_process(alive)
-					monster_node.set_physics_process(alive)
-
-func _sync_chests() -> void:
-	var objects_node = get_node_or_null("Objects")
-	if objects_node == null:
+	if target == "" or spawn == "":
+		_warn("door %s has no target_room or spawn_name" % door.name)
 		return
-	for obj in objects_node.get_children():
-		if obj.has_meta("chest_id"):
-			var chest_id = obj.get_meta("chest_id")
-			var chests = GameManager.get_chests()
-			if chests.has(chest_id) and obj.has_method("set_open"):
-				obj.set_open(chests[chest_id]["open"])
+	var path := ROOMS_DIR + target + ".tscn"
+	if not ResourceLoader.exists(path):
+		_warn("door %s leads to %s, but %s does not exist" % [door.name, target, path])
+		return
+	var state := (load(path) as PackedScene).get_state()
+	for i in state.get_node_count():
+		if str(state.get_node_path(i)).ends_with("SpawnPoints/" + spawn):
+			return
+	_warn("door %s leads to %s, but that room has no SpawnPoints/%s" % [door.name, target, spawn])
 
-func _sync_traps() -> void:
-	pass  # will expand when traps are implemented
 
-
-# ──────────────────────────────────────────
-#  Helper: register a monster for this room
-# ──────────────────────────────────────────
-func _register_monster(monster_id: String, hp: int, exp_reward: int) -> void:
-	var monsters = GameManager.get_monsters()
-	if not monsters.has(monster_id):
-		monsters[monster_id] = {
-			"alive": true,
-			"room": room_id,
-			"hp": hp,
-			"exp_reward": exp_reward
-		}
-
-func _register_chest(chest_id: String, items: Array) -> void:
-	var chests = GameManager.get_chests()
-	if not chests.has(chest_id):
-		chests[chest_id] = {
-			"open": false,
-			"room": room_id,
-			"items": items
-		}
+func _warn(text: String) -> void:
+	push_warning("[Room %s] %s" % [name, text])

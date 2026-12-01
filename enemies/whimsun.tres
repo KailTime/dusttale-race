@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_data.gd" id="1_data"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/whimsun/battle/whimsun_0.png" id="f0"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/whimsun/battle/whimsun_1.png" id="f1"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/whimsun/attacks/whimsun_bullet_0.png" id="b0"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/whimsun/attacks/whimsun_bullet_1.png" id="b1"]
+
+[resource]
+script = ExtResource("1_data")
+name = "Whimsun"
+max_hp = 12
+attack = 3
+defense = 0
+exp_reward = 4
+gold_reward = 2
+sprite = ExtResource("f0")
+sprite_frame2 = ExtResource("f1")
+battle_scale = 1.3
+act_options = Array[String](["Check", "Утешить", "Напугать"])
+check_description = "Пугается всего. Даже собственной тени. Особенно её."
+check_description_sans = "эй, малыш. я не страшный. честно."
+encounter_text = "Вимсан подлетает... и тут же жалеет об этом."
+speech_quotes = Array[String](["Не смотри на меня...", "Я н-ничего не делаю...", "*всхлип*"])
+act_texts = {
+"Утешить": "* Ты шепчешь, что всё будет хорошо.\n* Вимсан перестал дрожать. Почти.",
+"Напугать": "* Ты резко хлопаешь в ладоши.\n* Вимсан чуть не упал в обморок."
+}
+spare_acts = Array[String](["Утешить"])
+spared_quote = "...Ты не будешь меня бить?"
+sans_meet_text = "* Вимсан: П-пожалуйста, только не трогай...\n* Санс: . . ."
+bullet_textures = Array[Texture2D]([ExtResource("b0"), ExtResource("b1")])
+attack_style = "flutter"
+bullet_count = 10

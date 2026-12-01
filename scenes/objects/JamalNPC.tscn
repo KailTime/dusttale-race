@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/objects/jamal_npc.gd" id="1_jamal_script"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/jamal/overworld/jamal_overworld.png" id="2_jamal_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_trigger"]
+size = Vector2(36, 42)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_solid"]
+size = Vector2(24, 18)
+
+[node name="JamalNPC" type="Area2D" groups=["enemies"]]
+collision_layer = 8
+collision_mask = 6
+script = ExtResource("1_jamal_script")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -18)
+texture_filter = 2
+scale = Vector2(0.16, 0.16)
+texture = ExtResource("2_jamal_tex")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -10)
+shape = SubResource("RectangleShape2D_trigger")
+
+[node name="SolidBody" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SolidBody"]
+position = Vector2(0, -2)
+shape = SubResource("RectangleShape2D_solid")

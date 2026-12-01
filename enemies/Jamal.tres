@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://bc10ui1i2o7ou"]
+
+[ext_resource type="Script" uid="uid://wgu0a8mcd6d8" path="res://scripts/battle/enemy_data.gd" id="1_ud6y3"]
+[ext_resource type="Texture2D" uid="uid://bod365i6oflvl" path="res://sprites/enemies/jamal/battle/jamal_battle.png" id="2_jamal"]
+
+[resource]
+script = ExtResource("1_ud6y3")
+name = "Джамал"
+max_hp = 80
+attack = 7
+defense = 3
+exp_reward = 50
+gold_reward = 30
+sprite = ExtResource("2_jamal")
+act_options = Array[String](["Оценка", "Поздороваться", "Спросить 'Как сам?'", "Предложить тост", "Спеть 'Happy Birthday'", "Поздравить от души!"])
+encounter_text = "Джамал открывает баночку Колы с довольной улыбкой!"
+speech_quotes = Array[String](["Освежись!", "В стекле вкуснее!", "Попробуй на вкус!", "Газики пошли!", "Я на диете... шучу!"])

@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://crmv3clerux6"]
+
+[ext_resource type="Texture2D" uid="uid://evdlq10b3ogt" path="res://sprites/general/ui_buttons_fight.png" id="1_h6rtp"]
+[ext_resource type="Texture2D" uid="uid://c6ikbonrj3m8b" path="res://sprites/general/ui_buttons_act.png" id="2_v1sni"]
+[ext_resource type="Texture2D" uid="uid://cr0aseu1bxwx" path="res://sprites/general/ui_buttons_item.png" id="3_trk6y"]
+[ext_resource type="Texture2D" uid="uid://bdvu52ysrsg52" path="res://sprites/general/ui_buttons_mercy.png" id="4_5ti8r"]
+
+[node name="BattleUi" type="Control" unique_id=2012326953]
+layout_mode = 3
+anchors_preset = 0
+
+[node name="Sprite_FIGHT" type="Sprite2D" parent="." unique_id=565670868]
+texture = ExtResource("1_h6rtp")
+vframes = 2
+
+[node name="Sprite_ACT" type="Sprite2D" parent="." unique_id=1926856137]
+position = Vector2(0, 46)
+texture = ExtResource("2_v1sni")
+vframes = 2
+
+[node name="Sprite_ITEM" type="Sprite2D" parent="." unique_id=1912707331]
+position = Vector2(0, 94)
+texture = ExtResource("3_trk6y")
+vframes = 2
+
+[node name="Sprite_MERCY" type="Sprite2D" parent="." unique_id=1549461976]
+position = Vector2(1, 139)
+texture = ExtResource("4_5ti8r")
+vframes = 2

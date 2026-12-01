@@ -1,0 +1,162 @@
+[gd_scene format=3 uid="uid://b8s5l5p3vlk7o"]
+
+[ext_resource type="Script" uid="uid://b5eu4y33634em" path="res://scripts/rooms/room_base.gd" id="1_base"]
+[ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="2_door"]
+[ext_resource type="Texture2D" uid="uid://nnwfnxkhwtwa" path="res://sprites/ruins/rooms/09_spike_bridge.png" id="bg_room"]
+[ext_resource type="PackedScene" path="res://scenes/objects/RuinsSpikes.tscn" id="spikes"]
+
+[sub_resource type="RectangleShape2D" id="DoorShape0"]
+size = Vector2(12, 44)
+
+[sub_resource type="RectangleShape2D" id="DoorShape1"]
+size = Vector2(12, 44)
+
+[sub_resource type="RectangleShape2D" id="DoorShape_ToRoom24"]
+size = Vector2(44, 12)
+
+[node name="Room09" type="Node2D" unique_id=1665074228]
+editor_description = "менять или нет... ХМ"
+script = ExtResource("1_base")
+map_rect = Rect2(84, 59, 16, 8)
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1359479971]
+z_index = -1
+offset_left = -600.0
+offset_top = -400.0
+offset_right = 978.0
+offset_bottom = 598.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Background" type="Sprite2D" parent="." unique_id=381605750]
+texture = ExtResource("bg_room")
+centered = false
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=682461332]
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=829862731]
+
+[node name="FloorOutline" type="CollisionPolygon2D" parent="Walls" unique_id=1032581873]
+build_mode = 1
+polygon = PackedVector2Array(105, 15, 73, 15, 73, 89, 49, 89, 49, 128, 47, 130, 0, 129, 0, 168, 328, 169, 328, 131, 330, 129, 377, 128, 377, 89, 105, 89)
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=976603786]
+
+[node name="SpawnFromRoom08" type="Marker2D" parent="SpawnPoints" unique_id=1900953777]
+position = Vector2(48, 148.5)
+
+[node name="SpawnFromRoom10" type="Marker2D" parent="SpawnPoints" unique_id=1284422138]
+position = Vector2(330, 108.5)
+
+[node name="SavePointSpawns" type="Node2D" parent="." unique_id=1695710467]
+
+[node name="Objects" type="Node2D" parent="." unique_id=705050533]
+
+[node name="Door_ToRoom08" type="Area2D" parent="Objects" unique_id=16821173]
+position = Vector2(14, 148.5)
+script = ExtResource("2_door")
+target_room = "Room_08"
+spawn_name = "SpawnFromRoom09"
+door_direction = "west"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom08" unique_id=691559107]
+shape = SubResource("DoorShape0")
+
+[node name="Door_ToRoom10" type="Area2D" parent="Objects" unique_id=233374955]
+position = Vector2(364, 108.5)
+script = ExtResource("2_door")
+target_room = "Room_10"
+spawn_name = "SpawnFromRoom09"
+door_direction = "east"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom10" unique_id=1489370522]
+shape = SubResource("DoorShape1")
+
+[node name="SpikeField" type="Node2D" parent="Objects"]
+position = Vector2(49, 89)
+editor_description = "Поле шипов: Spikes_* — настоящие (не опускаются, рычага нет), Fake* — две тропы, проваливаются под ногами."
+
+[node name="Spikes_R0_0" parent="Objects/SpikeField" instance=ExtResource("spikes")]
+position = Vector2(0, 0)
+size_tiles = Vector2i(1, 1)
+group = "solid"
+
+[node name="FakeA_R0_1" parent="Objects/SpikeField" instance=ExtResource("spikes")]
+position = Vector2(20, 0)
+size_tiles = Vector2i(7, 1)
+fake = true
+
+[node name="Spikes_R0_8" parent="Objects/SpikeField" instance=ExtResource("spikes")]
+position = Vector2(160, 0)
+size_tiles = Vector2i(6, 1)
+group = "solid"
+
+[node name="FakeA_R1_0" parent="Objects/SpikeField" instance=ExtResource("spikes")]
+position = Vector2(0, 20)
+size_tiles = Vector2i(4, 1)
+fake = true
+
+[node name="Spikes_R1_4" parent="Objects/SpikeField" instance=ExtResource("spikes")]
+position = Vector2(80, 20)
+size_tiles = Vector2i(3, 1)
+group = "solid"
+
+[node name="FakeA_R1_7" parent="Objects/SpikeField" instance=ExtResource("spikes")]
+position = Vector2(140, 20)
+size_tiles = Vector2i(7, 1)
+fake = true
+
+[node name="FakeA_R2_0" parent="Objects/SpikeField" instance=ExtResource("spikes")]
+position = Vector2(0, 40)
+size_tiles = Vector2i(1, 1)
+fake = true
+
+[node name="Spikes_R2_1" parent="Objects/SpikeField" instance=ExtResource("spikes")]
+position = Vector2(20, 40)
+size_tiles = Vector2i(3, 1)
+group = "solid"
+
+[node name="FakeB_R2_4" parent="Objects/SpikeField" instance=ExtResource("spikes")]
+position = Vector2(80, 40)
+size_tiles = Vector2i(3, 1)
+fake = true
+
+[node name="Spikes_R2_7" parent="Objects/SpikeField" instance=ExtResource("spikes")]
+position = Vector2(140, 40)
+size_tiles = Vector2i(6, 1)
+group = "solid"
+
+[node name="FakeB_R2_13" parent="Objects/SpikeField" instance=ExtResource("spikes")]
+position = Vector2(260, 40)
+size_tiles = Vector2i(1, 1)
+fake = true
+
+[node name="FakeB_R3_0" parent="Objects/SpikeField" instance=ExtResource("spikes")]
+position = Vector2(0, 60)
+size_tiles = Vector2i(5, 1)
+fake = true
+
+[node name="Spikes_R3_5" parent="Objects/SpikeField" instance=ExtResource("spikes")]
+position = Vector2(100, 60)
+size_tiles = Vector2i(1, 1)
+group = "solid"
+
+[node name="FakeB_R3_6" parent="Objects/SpikeField" instance=ExtResource("spikes")]
+position = Vector2(120, 60)
+size_tiles = Vector2i(8, 1)
+fake = true
+
+[node name="MonsterSpawns" type="Node2D" parent="." unique_id=2066499799]
+
+[node name="SpawnFromRoom24" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(89, 60)
+
+[node name="Door_ToRoom24" type="Area2D" parent="Objects"]
+position = Vector2(89, 30)
+script = ExtResource("2_door")
+target_room = "Room_24"
+spawn_name = "SpawnFromRoom09"
+door_direction = "north"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom24"]
+shape = SubResource("DoorShape_ToRoom24")

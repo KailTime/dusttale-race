@@ -1,0 +1,147 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/rooms/room_base.gd" id="1_base"]
+[ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
+[ext_resource type="Texture2D" path="res://sprites/ruins/rooms/28_hall_holes.png" id="bg_room"]
+[ext_resource type="Script" path="res://scripts/objects/fall_hole.gd" id="fall_hole"]
+
+[sub_resource type="RectangleShape2D" id="DoorShape0"]
+size = Vector2(12, 44)
+
+[sub_resource type="RectangleShape2D" id="DoorShape1"]
+size = Vector2(12, 44)
+
+[sub_resource type="RectangleShape2D" id="FallPatch"]
+size = Vector2(56, 56)
+
+[node name="Room28" type="Node2D"]
+editor_description = "28_hall_holes"
+script = ExtResource("1_base")
+map_rect = Rect2(295, 61, 23, 12)
+
+[node name="Backdrop" type="ColorRect" parent="."]
+z_index = -1
+offset_left = -600.0
+offset_top = -400.0
+offset_right = 1206.0
+offset_bottom = 658.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Background" type="Sprite2D" parent="."]
+texture = ExtResource("bg_room")
+centered = false
+
+[node name="TileMapLayer" type="TileMapLayer" parent="."]
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="FloorOutline" type="CollisionPolygon2D" parent="Walls"]
+build_mode = 1
+polygon = PackedVector2Array(0, 69, 0, 108, 33, 108, 37, 112, 37, 128, 153, 128, 157, 132, 157, 248, 596, 248, 596, 69)
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="SpawnFromRoom30" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(267, 140)
+
+[node name="SpawnFromRoom31" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(387, 140)
+
+[node name="SpawnFromRoom32" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(507, 140)
+
+[node name="SpawnFromRoom33" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(267, 160)
+
+[node name="SpawnFromRoom34" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(387, 160)
+
+[node name="SpawnFromRoom35" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(507, 160)
+
+[node name="SpawnFromRoom29" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(564, 133)
+
+[node name="SpawnFromRoom22" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(40, 73)
+
+[node name="SavePointSpawns" type="Node2D" parent="."]
+
+[node name="Objects" type="Node2D" parent="."]
+
+[node name="Door_ToRoom29" type="Area2D" parent="Objects"]
+position = Vector2(600, 148)
+script = ExtResource("2_door")
+target_room = "Room_29"
+spawn_name = "SpawnFromRoom28"
+door_direction = "east"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom29"]
+shape = SubResource("DoorShape0")
+
+[node name="Door_ToRoom22" type="Area2D" parent="Objects"]
+position = Vector2(6, 88)
+script = ExtResource("2_door")
+target_room = "Room_22"
+spawn_name = "SpawnFromRoom28"
+door_direction = "west"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom22"]
+shape = SubResource("DoorShape1")
+
+[node name="FallHole_ToRoom30" type="Area2D" parent="Objects"]
+position = Vector2(267, 99)
+script = ExtResource("fall_hole")
+target_room = "Room_30"
+spawn_name = "FallFromRoom28"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/FallHole_ToRoom30"]
+shape = SubResource("FallPatch")
+
+[node name="FallHole_ToRoom31" type="Area2D" parent="Objects"]
+position = Vector2(387, 99)
+script = ExtResource("fall_hole")
+target_room = "Room_31"
+spawn_name = "FallFromRoom28"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/FallHole_ToRoom31"]
+shape = SubResource("FallPatch")
+
+[node name="FallHole_ToRoom32" type="Area2D" parent="Objects"]
+position = Vector2(507, 99)
+script = ExtResource("fall_hole")
+target_room = "Room_32"
+spawn_name = "FallFromRoom28"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/FallHole_ToRoom32"]
+shape = SubResource("FallPatch")
+
+[node name="FallHole_ToRoom33" type="Area2D" parent="Objects"]
+position = Vector2(267, 219)
+script = ExtResource("fall_hole")
+target_room = "Room_33"
+spawn_name = "FallFromRoom28"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/FallHole_ToRoom33"]
+shape = SubResource("FallPatch")
+
+[node name="FallHole_ToRoom34" type="Area2D" parent="Objects"]
+position = Vector2(387, 219)
+script = ExtResource("fall_hole")
+target_room = "Room_34"
+spawn_name = "FallFromRoom28"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/FallHole_ToRoom34"]
+shape = SubResource("FallPatch")
+
+[node name="FallHole_ToRoom35" type="Area2D" parent="Objects"]
+position = Vector2(507, 219)
+script = ExtResource("fall_hole")
+target_room = "Room_35"
+spawn_name = "FallFromRoom28"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/FallHole_ToRoom35"]
+shape = SubResource("FallPatch")
+
+[node name="MonsterSpawns" type="Node2D" parent="."]

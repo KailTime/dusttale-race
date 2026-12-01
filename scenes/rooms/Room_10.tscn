@@ -1,0 +1,71 @@
+[gd_scene format=3 uid="uid://bjdg1rvuyoxhj"]
+
+[ext_resource type="Script" uid="uid://b5eu4y33634em" path="res://scripts/rooms/room_base.gd" id="1_base"]
+[ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="2_door"]
+[ext_resource type="Texture2D" uid="uid://1mnj25laq521" path="res://sprites/ruins/rooms/10_long_hall.png" id="bg_room"]
+
+[sub_resource type="RectangleShape2D" id="DoorShape0"]
+size = Vector2(12, 44)
+
+[sub_resource type="RectangleShape2D" id="DoorShape1"]
+size = Vector2(12, 44)
+
+[node name="Room10" type="Node2D" unique_id=1905612196]
+editor_description = "Тут надо типо погоня? хммм. а как..."
+script = ExtResource("1_base")
+map_rect = Rect2(102, 59, 35, 8)
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1585272526]
+z_index = -1
+offset_left = -600.0
+offset_top = -400.0
+offset_right = 1971.0
+offset_bottom = 578.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Background" type="Sprite2D" parent="." unique_id=2005694616]
+texture = ExtResource("bg_room")
+centered = false
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=532197442]
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=1286326729]
+
+[node name="FloorOutline" type="CollisionPolygon2D" parent="Walls" unique_id=674753852]
+build_mode = 1
+polygon = PackedVector2Array(0, 89, 0, 128, 67, 128, 71, 132, 71, 168, 1361, 168, 1361, 132, 1365, 128, 1370, 128, 1370, 89, 1361, 88, 1361, 69, 1236, 69, 1236, 78, 1240, 82, 1240, 86, 1236, 89, 1205, 88, 1203, 82, 1207, 78, 1207, 69, 71, 69, 70, 89)
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=1903341954]
+
+[node name="SpawnFromRoom09" type="Marker2D" parent="SpawnPoints" unique_id=19067223]
+position = Vector2(48, 108.5)
+
+[node name="SpawnFromRoom11" type="Marker2D" parent="SpawnPoints" unique_id=332090368]
+position = Vector2(1323, 108.5)
+
+[node name="SavePointSpawns" type="Node2D" parent="." unique_id=42716897]
+
+[node name="Objects" type="Node2D" parent="." unique_id=1727509033]
+
+[node name="Door_ToRoom09" type="Area2D" parent="Objects" unique_id=1873124436]
+position = Vector2(14, 108.5)
+script = ExtResource("2_door")
+target_room = "Room_09"
+spawn_name = "SpawnFromRoom10"
+door_direction = "west"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom09" unique_id=615548786]
+shape = SubResource("DoorShape0")
+
+[node name="Door_ToRoom11" type="Area2D" parent="Objects" unique_id=1653237692]
+position = Vector2(1357, 108.5)
+script = ExtResource("2_door")
+target_room = "Room_11"
+spawn_name = "SpawnFromRoom10"
+door_direction = "east"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom11" unique_id=1292252033]
+shape = SubResource("DoorShape1")
+
+[node name="MonsterSpawns" type="Node2D" parent="." unique_id=1477601782]

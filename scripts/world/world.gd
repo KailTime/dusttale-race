@@ -7,27 +7,55 @@ extends Node2D
 @onready var camera_human:   Camera2D        = $Players/Human/Camera2D
 @onready var camera_sans:    Camera2D        = $Players/Sans/Camera2D
 
-const ROOM_SCENES = {
-	"Room_01": "res://scenes/rooms/Room_01.tscn",
-	"Room_02": "res://scenes/rooms/Room_02.tscn",
-	"Room_03": "res://scenes/rooms/Room_03.tscn",
-	"Room_04": "res://scenes/rooms/Room_04.tscn",
-}
+# Rooms are found by name: a door with target_room = "Room_05" loads
+# res://scenes/rooms/Room_05.tscn. No list to maintain — just add the scene.
+const ROOMS_DIR = "res://scenes/rooms/"
 
-const BATTLE_SCREEN := preload("res://scripts/ui/battle_screen.gd")
-var battle_screen
+const SAVEPOINT_SCENE = preload("res://scenes/objects/savepoint.tscn")
+const DUST_PILE := preload("res://scripts/objects/dust_pile.gd")
 
 const HIDDEN_OFFSET = Vector2(99999, 99999)
 
 var admin_label:   Label
 var admin_visible: bool = true
 
+var pvp_grace_timer: float = 0.0
+var pvp_battle_in_progress: bool = false
+var last_room_entrant: String = ""
+
+const ADMIN_PANEL_SCENE = preload("res://scenes/ui/admin_panel.tscn")
+const RESET_HOLD = preload("res://scripts/ui/reset_hold.gd")
+const MINIMAP = preload("res://scripts/ui/minimap.gd")
+const HUMAN_INTRO := preload("res://scripts/story/human_intro.gd")
 
 func _ready() -> void:
 	add_to_group("world")
-	battle_screen = BATTLE_SCREEN.new()
-	add_child(battle_screen)
+	GameManager.monster_killed.connect(_on_monster_killed)
+
+	var admin_panel = ADMIN_PANEL_SCENE.instantiate()
+	add_child(admin_panel)
+
+	# The Human's RESET: hold ] to roll the whole world back to the last save.
+	var reset_hold = RESET_HOLD.new()
+	reset_hold.name = "ResetHold"
+	add_child(reset_hold)
+
+	# Minimap (top right) and the big map on M; Sans teleports from the big map.
+	var minimap = MINIMAP.new()
+	minimap.name = "Minimap"
+	add_child(minimap)
+
+	# The Human's start with Toriel (until Sans's call has happened).
+	if not GameManager.intro["call_done"]:
+		var intro = HUMAN_INTRO.new()
+		intro.name = "HumanIntro"
+		add_child(intro)
+
 	_build_admin_label()
+
+	# Scan every room once: the monster list, and what the shared chest starts with
+	# (so a player who starts far from the chest sees the same chest).
+	location_monster_ids()
 
 	# ── Step 1: load rooms ──
 	var h_room = GameManager.get_human()["room"]
@@ -43,6 +71,7 @@ func _ready() -> void:
 	# ── Step 3: place players at spawn points ──
 	_place_player(human_node, "human", "SpawnHuman")
 	_place_player(sans_node,  "sans",  "SpawnSans")
+	GameManager.reveal_room_for_sans(s_room)   # Sans knows the room he starts in
 
 	# ── Step 4: now hide rooms that aren't on camera ──
 	GameManager.player_switched.connect(_on_player_switched)
@@ -57,10 +86,6 @@ func _input(event: InputEvent) -> void:
 		if event.is_action("toggle_admin"):
 			admin_visible = !admin_visible
 			admin_label.visible = admin_visible
-		if event.is_action("switch_player"):
-			GameManager.switch_controlled_player()
-		if event.is_action("battle_test"):
-			battle_screen.toggle()
 
 
 func _on_player_switched() -> void:
@@ -106,6 +131,11 @@ func _update_visibility() -> void:
 	human_node.visible = (h_room == camera_room)
 	sans_node.visible  = (s_room == camera_room)
 
+	# Only collide with each other if both players are in the same room
+	var in_same_room = (h_room == s_room)
+	human_node.set_collision_mask_value(3, in_same_room)
+	sans_node.set_collision_mask_value(2, in_same_room)
+
 
 # ════════════════════════════════════════
 #  ROOM LOADING
@@ -115,11 +145,12 @@ func _load_room(room_id: String) -> Node:
 	if existing:
 		return existing
 
-	if not ROOM_SCENES.has(room_id):
-		push_error("[World] Unknown room: " + room_id)
+	var room_path = ROOMS_DIR + room_id + ".tscn"
+	if not ResourceLoader.exists(room_path):
+		push_error("[World] Unknown room: %s (expected %s)" % [room_id, room_path])
 		return null
 
-	var packed = load(ROOM_SCENES[room_id]) as PackedScene
+	var packed = load(room_path) as PackedScene
 	if packed == null:
 		push_error("[World] Cannot load: " + room_id)
 		return null
@@ -129,7 +160,91 @@ func _load_room(room_id: String) -> Node:
 	instance.position = HIDDEN_OFFSET
 	instance.visible  = false
 	room_container.add_child(instance)
+	
+	if room_id == GameManager.world_state["savepoint"]["room"]:
+		var spawn_name = GameManager.world_state["savepoint"]["spawn"]
+		var marker = instance.get_node_or_null("SavePointSpawns/" + spawn_name)
+		if marker:
+			var savepoint = SAVEPOINT_SCENE.instantiate()
+			savepoint.position = marker.position
+			var objects_node = instance.get_node_or_null("Objects")
+			if objects_node:
+				objects_node.add_child(savepoint)
+			else:
+				instance.add_child(savepoint)
+
+	_apply_monster_state(instance)
 	return instance
+
+
+# ════════════════════════════════════════
+#  MONSTERS & DUST
+#  One shared pool: a monster killed by either player is gone for both.
+#  A monster's ID is its room plus its path inside the room,
+#  e.g. "Room_02/Objects/FroggitNPC" — so just give NPC nodes unique names.
+# ════════════════════════════════════════
+# The loaded room a node is in ("" if it is not inside one).
+func room_id_of(node: Node) -> String:
+	for room in room_container.get_children():
+		if room.is_ancestor_of(node):
+			return String(room.name)
+	return ""
+
+
+# Every room sits at (0, 0) while on camera, so a player standing in ANOTHER room
+# can overlap a door or hole of this one. Triggers call this to ignore such players.
+func is_player_in_room_of(player_key: String, node: Node) -> bool:
+	var room_id := room_id_of(node)
+	return room_id == "" or room_id == GameManager.world_state[player_key]["room"]
+
+
+func monster_id_of(monster: Node) -> String:
+	for room in room_container.get_children():
+		if room.is_ancestor_of(monster):
+			return "%s/%s" % [room.name, room.get_path_to(monster)]
+	return ""
+
+
+func on_monster_defeated(monster: Node, killer_key: String) -> void:
+	var id = monster_id_of(monster)
+	if id == "":
+		# Not part of a room (spawned by code) — nothing to remember, just remove it.
+		monster.queue_free()
+		return
+	if "is_in_battle" in monster:
+		monster.is_in_battle = false
+	GameManager.kill_monster(id, killer_key)
+
+
+# Re-checks every loaded room, e.g. after a battle that the other player's kill interrupted.
+func refresh_monsters() -> void:
+	for room in room_container.get_children():
+		_apply_monster_state(room)
+
+
+func _on_monster_killed(_monster_id: String, _killer_key: String) -> void:
+	refresh_monsters()
+
+
+func _apply_monster_state(room: Node) -> void:
+	for monster in get_tree().get_nodes_in_group("enemies"):
+		if monster.is_queued_for_deletion() or not room.is_ancestor_of(monster):
+			continue
+		# Leave a monster alone while this player is still fighting it.
+		if "is_in_battle" in monster and monster.is_in_battle:
+			continue
+		var id = "%s/%s" % [room.name, room.get_path_to(monster)]
+		if GameManager.is_monster_dead(id):
+			_turn_to_dust(monster)
+
+
+func _turn_to_dust(monster: Node) -> void:
+	var dust = DUST_PILE.new()
+	dust.name = "Dust_" + monster.name
+	dust.position = monster.position
+	monster.add_sibling(dust)
+	monster.remove_from_group("enemies")
+	monster.queue_free()
 
 
 func _unload_if_empty(room_id: String) -> void:
@@ -145,10 +260,14 @@ func _unload_if_empty(room_id: String) -> void:
 # ════════════════════════════════════════
 #  TRANSITION — called by door.gd
 # ════════════════════════════════════════
+# land_at: put the player at this exact point instead of at spawn_name (falls).
 func transition_room(player_node: CharacterBody2D, player_key: String,
-					  target_room: String, spawn_name: String) -> void:
+					  target_room: String, spawn_name: String, land_at: Variant = null) -> void:
 
 	var old_room = GameManager.world_state[player_key]["room"]
+	last_room_entrant = player_key
+	# Doors of the new room ignore this player for a moment (see door.gd).
+	player_node.set_meta("door_ignore_until", Time.get_ticks_msec() + 300)
 	GameManager.update_player_room(player_key, target_room)
 
 	var new_room = _load_room(target_room)
@@ -157,10 +276,58 @@ func transition_room(player_node: CharacterBody2D, player_key: String,
 
 	# Move to origin before reading spawn global_position
 	new_room.position = Vector2.ZERO
-	_place_player(player_node, player_key, spawn_name)
+	if land_at is Vector2:
+		player_node.global_position = land_at
+	else:
+		_place_player(player_node, player_key, spawn_name)
 	_update_visibility()
 	_unload_if_empty(old_room)
 	print("[World] %s → %s" % [player_key, target_room])
+
+
+# ════════════════════════════════════════
+#  FALL — called by fall_hole.gd (cracked floor)
+# ════════════════════════════════════════
+const FALL_OUT_TIME := 0.3     # shrinking into the hole
+const FALL_IN_TIME := 0.35     # dropping onto the floor below
+const FALL_IN_HEIGHT := 90.0   # px above the landing spot the drop starts
+
+# The player sinks into the hole, changes room, then drops from above onto
+# spawn_name (or onto land_at when spawn_name is empty). No control meanwhile.
+func fall_player(player_node: CharacterBody2D, player_key: String, target_room: String,
+				 spawn_name: String, land_at: Vector2) -> void:
+	if player_node.get_meta("falling", false):
+		return
+	player_node.set_meta("falling", true)
+	player_node.velocity = Vector2.ZERO
+	player_node.set_physics_process(false)
+
+	var sprite := player_node.get_node_or_null("AnimatedSprite2D") as Node2D
+	var base_scale := sprite.scale if sprite else Vector2.ONE
+	var base_pos := sprite.position if sprite else Vector2.ZERO
+	if sprite:
+		var out := create_tween().set_parallel()
+		out.tween_property(sprite, "scale", base_scale * 0.2, FALL_OUT_TIME).set_ease(Tween.EASE_IN)
+		out.tween_property(sprite, "position:y", base_pos.y + 10.0, FALL_OUT_TIME)
+		out.tween_property(sprite, "modulate:a", 0.0, FALL_OUT_TIME)
+		await out.finished
+
+	if spawn_name != "":
+		transition_room(player_node, player_key, target_room, spawn_name)
+	else:
+		transition_room(player_node, player_key, target_room, "", land_at)
+	print("[World] %s fell into %s" % [player_key, target_room])
+
+	if sprite:
+		sprite.scale = base_scale
+		sprite.modulate.a = 1.0
+		sprite.position.y = base_pos.y - FALL_IN_HEIGHT
+		var drop := create_tween()
+		drop.tween_property(sprite, "position:y", base_pos.y, FALL_IN_TIME) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await drop.finished
+	player_node.set_physics_process(true)
+	player_node.remove_meta("falling")
 
 
 # ════════════════════════════════════════
@@ -183,13 +350,21 @@ func _place_player(player_node: CharacterBody2D, player_key: String, spawn_name:
 # ════════════════════════════════════════
 #  RESET
 # ════════════════════════════════════════
+# Rebuilds the world from GameManager.world_state after a rollback.
+# Both players go back to where they stood when the game was saved.
 func on_reset() -> void:
-	for child in room_container.get_children():
-		child.queue_free()
-	await get_tree().process_frame
-
+	# Read the saved positions now: the players keep writing their live
+	# position into world_state every physics frame.
+	var h_pos: Vector2 = GameManager.get_human()["pos"]
+	var s_pos: Vector2 = GameManager.get_sans()["pos"]
 	var h_room = GameManager.get_human()["room"]
 	var s_room = GameManager.get_sans()["room"]
+	human_node.set_physics_process(false)
+	sans_node.set_physics_process(false)
+
+	for child in room_container.get_children():
+		room_container.remove_child(child)
+		child.queue_free()
 
 	var h_node = _load_room(h_room)
 	if h_node: h_node.position = Vector2.ZERO
@@ -197,9 +372,117 @@ func on_reset() -> void:
 		var s_node = _load_room(s_room)
 		if s_node: s_node.position = Vector2.ZERO
 
-	_place_player(human_node, "human", "SpawnHuman")
-	_place_player(sans_node,  "sans",  "SpawnSans")
+	for pair in [[human_node, "human", h_pos], [sans_node, "sans", s_pos]]:
+		var node: CharacterBody2D = pair[0]
+		node.velocity = Vector2.ZERO
+		node.global_position = pair[2]
+		GameManager.update_player_pos(pair[1], pair[2])
+	human_node.set_physics_process(true)
+	sans_node.set_physics_process(true)
+	last_room_entrant = ""
+	_update_camera()
 	_update_visibility()
+
+
+# ════════════════════════════════════════
+#  MONSTERS LEFT IN THE LOCATION (save point counter)
+#  For now every room in ROOMS_DIR belongs to the Ruins. A monster is any node
+#  in the "enemies" group (set in the monster's own scene, e.g. FroggitNPC.tscn).
+# ════════════════════════════════════════
+static var _location_monsters: Array = []
+static var _location_scanned := false
+
+func location_monster_ids() -> Array:
+	if _location_scanned:
+		return _location_monsters
+	_location_scanned = true
+	for file in DirAccess.get_files_at(ROOMS_DIR):
+		var scene_file := file.trim_suffix(".remap")
+		if not scene_file.ends_with(".tscn") or scene_file.begins_with("_"):
+			continue
+		var packed := load(ROOMS_DIR + scene_file) as PackedScene
+		if packed == null:
+			continue
+		var room := packed.instantiate()
+		var room_id := scene_file.get_basename()
+		_collect_monsters(room, room, room_id)
+		_collect_chest_items(room)
+		room.free()
+	# The shared chest starts with the starting_items of every chest in the Ruins.
+	var chests: Dictionary = GameManager.world_state["chests"]
+	if not chests.has("shared_chest"):
+		chests["shared_chest"] = {"items": _chest_start_items, "broken": false, "trapped": false, "trap_timer": 0.0}
+	return _location_monsters
+
+
+var _chest_start_items: Array = []
+
+func _collect_chest_items(node: Node) -> void:
+	for child in node.get_children():
+		if "starting_items" in child and "chest_id" in child:
+			_chest_start_items.append_array(child.starting_items)
+		_collect_chest_items(child)
+
+
+func _collect_monsters(room: Node, node: Node, room_id: String) -> void:
+	for child in node.get_children():
+		if child.is_in_group("enemies"):
+			_location_monsters.append("%s/%s" % [room_id, room.get_path_to(child)])
+		_collect_monsters(room, child, room_id)
+
+
+func monsters_left() -> int:
+	var left := 0
+	for id in location_monster_ids():
+		if not GameManager.is_monster_dead(id):
+			left += 1
+	return left
+
+
+# ════════════════════════════════════════
+#  MAP
+#  Each room says where it is on the minimap (RoomBase.map_rect).
+# ════════════════════════════════════════
+static var _map_rects := {}
+static var _map_scanned := false
+
+# room id → Rect2 in the pixels of the map picture (rooms without one are left out)
+func room_map_rects() -> Dictionary:
+	if _map_scanned:
+		return _map_rects
+	_map_scanned = true
+	for file in DirAccess.get_files_at(ROOMS_DIR):
+		var scene_file := file.trim_suffix(".remap")
+		if not scene_file.ends_with(".tscn") or scene_file.begins_with("_"):
+			continue
+		var packed := load(ROOMS_DIR + scene_file) as PackedScene
+		if packed == null:
+			continue
+		var room := packed.instantiate()
+		if "map_rect" in room and room.map_rect.has_area():
+			_map_rects[scene_file.get_basename()] = room.map_rect
+		room.free()
+	return _map_rects
+
+
+# Sans's map teleport: straight into another room, at its Sans spawn
+# (or the Human spawn, or the first marker it has).
+func teleport_to_room(player_node: CharacterBody2D, player_key: String, room_id: String) -> bool:
+	var room = _load_room(room_id)
+	if room == null:
+		return false
+	var spawn := ""
+	for candidate in ["SpawnSans", "SpawnHuman"]:
+		if room.has_node("SpawnPoints/" + candidate):
+			spawn = candidate
+			break
+	if spawn == "":
+		var points = room.get_node_or_null("SpawnPoints")
+		if points == null or points.get_child_count() == 0:
+			return false
+		spawn = points.get_child(0).name
+	transition_room(player_node, player_key, room_id, spawn)
+	return true
 
 
 # ════════════════════════════════════════
@@ -223,3 +506,198 @@ func _refresh_admin() -> void:
 		"HUMAN  LV%d HP%d EXP%d  Room:%s\n" % [h["lv"], h["hp"], h["exp"], h["room"]] +
 		"SANS   LV%d HP%d Stam:%.0f Stress:%.0f  Room:%s" % [s["lv"], s["hp"], s["stamina"], s["stress"], s["room"]]
 	)
+
+# ════════════════════════════════════════
+#  PVP ENCOUNTER & SAME-ROOM CHECK
+# ════════════════════════════════════════
+func _process(delta: float) -> void:
+	_handle_pvp_checks(delta)
+
+func _handle_pvp_checks(delta: float) -> void:
+	var h_room = GameManager.get_human()["room"]
+	var s_room = GameManager.get_sans()["room"]
+	var in_same_room = (h_room == s_room)
+	
+	if not in_same_room:
+		if pvp_grace_timer > 0.0:
+			pvp_grace_timer = 0.0
+		if is_instance_valid(human_node): human_node.modulate.a = 1.0
+		if is_instance_valid(sans_node):  sans_node.modulate.a = 1.0
+		return
+
+	# Both players are in the same room!
+	if pvp_battle_in_progress:
+		return
+		
+	if pvp_grace_timer > 0.0:
+		pvp_grace_timer -= delta
+		# Visual flicker effect during grace period
+		var flicker = 0.55 + 0.35 * sin(Time.get_ticks_msec() * 0.02)
+		if is_instance_valid(human_node): human_node.modulate.a = flicker
+		if is_instance_valid(sans_node):  sans_node.modulate.a = flicker
+		
+		# Check if players physically bump into each other:
+		if is_instance_valid(human_node) and is_instance_valid(sans_node):
+			var dist = human_node.global_position.distance_to(sans_node.global_position)
+			if dist < 28.0:
+				print("[World] Players collided during grace period! Starting battle...")
+				pvp_grace_timer = 0.0
+				_trigger_pvp_battle()
+				return
+				
+		if pvp_grace_timer <= 0.0:
+			print("[World] Grace period expired in same room! Starting battle...")
+			if is_instance_valid(human_node): human_node.modulate.a = 1.0
+			if is_instance_valid(sans_node):  sans_node.modulate.a = 1.0
+			_trigger_pvp_battle()
+	else:
+		if is_instance_valid(human_node): human_node.modulate.a = 1.0
+		if is_instance_valid(sans_node):  sans_node.modulate.a = 1.0
+		_trigger_pvp_battle()
+
+func _trigger_pvp_battle() -> void:
+	if pvp_battle_in_progress or _is_any_battle_active():
+		return
+		
+	if GameManager.is_multiplayer:
+		if multiplayer.is_server():
+			var first_attacker = _determine_first_attacker()
+			_start_pvp_battle_multiplayer.rpc(first_attacker)
+		else:
+			_request_pvp_battle.rpc_id(1)
+	else:
+		_start_pvp_battle_local(_determine_first_attacker())
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_pvp_battle() -> void:
+	if multiplayer.is_server():
+		_trigger_pvp_battle()
+
+func _determine_first_attacker() -> String:
+	# Rule: The player who was ALREADY in the room attacks first!
+	# If Sans entered last, Human was in room -> Human attacks first.
+	# If Human entered last, Sans was in room -> Sans attacks first.
+	# If both were already in room (last_room_entrant == "") -> 50/50 random!
+	if last_room_entrant == "sans":
+		return "human"
+	elif last_room_entrant == "human":
+		return "sans"
+	else:
+		return "human" if randf() < 0.5 else "sans"
+
+@rpc("call_local", "authority", "reliable")
+func _start_pvp_battle_multiplayer(first_attacker: String) -> void:
+	_start_pvp_battle_local(first_attacker)
+
+func _start_pvp_battle_local(first_attacker: String) -> void:
+	if pvp_battle_in_progress or _is_any_battle_active():
+		return
+		
+	# 1. Cancel any active monster battles first!
+	_cancel_active_monster_battles()
+	
+	pvp_battle_in_progress = true
+	pvp_grace_timer = 0.0
+	
+	if is_instance_valid(human_node): human_node.modulate.a = 1.0
+	if is_instance_valid(sans_node):  sans_node.modulate.a = 1.0
+	
+	var is_human = (GameManager.controlled_player == GameManager.PlayerType.HUMAN)
+	var active_node = human_node if is_human else sans_node
+	var opponent_node = sans_node if is_human else human_node
+	var opponent_key = "sans" if is_human else "human"
+	var pvp_enemy_data = _create_pvp_enemy_data(opponent_key)
+	
+	print("[World] Starting PvP encounter: %s vs %s! First attacker: %s" % [active_node.name, opponent_node.name, first_attacker])
+	BattleTransition.start_encounter(active_node, opponent_node, pvp_enemy_data, "res://scenes/battle/BattleCore.tscn", first_attacker)
+
+func _is_any_battle_active() -> bool:
+	for node in get_tree().root.get_children():
+		if node is BattleTransition:
+			return true
+		if node is CanvasLayer:
+			for child in node.get_children():
+				if child is BattleCore:
+					return true
+	return false
+
+func _cancel_active_monster_battles() -> void:
+	for child in get_tree().root.get_children():
+		if child is CanvasLayer:
+			for b in child.get_children():
+				if b is BattleCore:
+					if b.enemy_data and not (b.enemy_data.name.to_lower().contains("sans") or b.enemy_data.name.to_lower().contains("human")):
+						child.queue_free()
+						break
+		elif child is BattleTransition:
+			if child.enemy_data and not (child.enemy_data.name.to_lower().contains("sans") or child.enemy_data.name.to_lower().contains("human")):
+				child.queue_free()
+				
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if "is_in_battle" in enemy:
+			enemy.is_in_battle = false
+		if "interaction_cooldown" in enemy:
+			enemy.interaction_cooldown = 3.0
+
+func _create_pvp_enemy_data(opponent_key: String) -> EnemyData:
+	var ed = EnemyData.new()
+	if opponent_key == "sans":
+		var s_data = GameManager.get_sans()
+		ed.name = "Sans"
+		ed.max_hp = s_data.get("hp_max", 1)
+		ed.attack = s_data.get("at", 1)
+		ed.defense = s_data.get("df", 1)
+		ed.exp_reward = 200
+		ed.gold_reward = 100
+		var sans_acts: Array = ["Check", "Reason", "Taunt"]
+		ed.act_options = sans_acts
+		ed.check_description = "* SANS 1 ATK 1 DEF\n* The easiest enemy.\n* Can only deal 1 damage."
+		ed.encounter_text = "Вы чувствуете, как ваши грехи ползут по спине..."
+		var sans_quotes: Array = ["грязный братоубийца...", "в такие дни дети как ты...", "должны гореть в аду."]
+		ed.speech_quotes = sans_quotes
+		if ResourceLoader.exists("res://sprites/player/Sans/simple/soul_sans.png"):
+			ed.soul_texture = load("res://sprites/player/Sans/simple/soul_sans.png")
+	else:
+		var h_data = GameManager.get_human()
+		ed.name = "Human"
+		ed.max_hp = h_data.get("hp_max", 20)
+		ed.attack = h_data.get("at", 10)
+		ed.defense = h_data.get("df", 10)
+		ed.exp_reward = 500
+		ed.gold_reward = 250
+		var human_acts: Array = ["Check", "Threaten", "Pity"]
+		ed.act_options = human_acts
+		ed.check_description = "* ЧЕЛОВЕК LV%d\n* Движим чистой Решимостью." % h_data.get("lv", 1)
+		ed.encounter_text = "Человек обнажает оружие с ледяным взглядом..."
+		var human_quotes: Array = ["...", "=)", "..."]
+		ed.speech_quotes = human_quotes
+		if ResourceLoader.exists("res://sprites/player/Frisk/simple/soul_human.png"):
+			ed.soul_texture = load("res://sprites/player/Frisk/simple/soul_human.png")
+		if ResourceLoader.exists("res://sprites/player/Frisk/simple/FriskWalkV2.png"):
+			var atlas = AtlasTexture.new()
+			atlas.atlas = load("res://sprites/player/Frisk/simple/FriskWalkV2.png")
+			atlas.region = Rect2(0, 0, 24, 38)
+			ed.sprite = atlas
+	return ed
+
+func on_pvp_fled() -> void:
+	pvp_battle_in_progress = false
+	pvp_grace_timer = 7.0
+	last_room_entrant = ""
+	print("[World] Fled from PvP battle! Grace period: 7.0s")
+
+func on_pvp_ended() -> void:
+	pvp_battle_in_progress = false
+	pvp_grace_timer = 2.0
+	last_room_entrant = ""
+
+func respawn_player_at_start(player_key: String) -> void:
+	var spawn_name = "SpawnHuman" if player_key == "human" else "SpawnSans"
+	var player_node = human_node if player_key == "human" else sans_node
+	var start_room = GameManager.HUMAN_START_ROOM if player_key == "human" else GameManager.SANS_START_ROOM
+	GameManager.update_player_room(player_key, start_room)
+	var room_node = _load_room(start_room)
+	if room_node: room_node.position = Vector2.ZERO
+	_place_player(player_node, player_key, spawn_name)
+	_update_visibility()
+	print("[World] %s respawned at %s in %s" % [player_key, spawn_name, start_room])

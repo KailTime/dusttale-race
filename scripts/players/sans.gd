@@ -5,7 +5,7 @@ const PLAYER_KEY = "sans"
 
 @export var walk_speed: float = 100.0
 @export var run_speed:  float = 190.0
-@export var stamina_run_drain: float = 15.0
+@export var stamina_run_drain: float = 7.5
 @export var rest_restore_rate: float = 25.0
 
 var run_mode:     bool  = false
@@ -23,7 +23,7 @@ var context_options: Array = []
 # UI for context menu
 var context_layer: CanvasLayer = null
 var font: FontFile = null
-const FONT_PATH = "res://fonts/DeterminationMono.ttf"
+const FONT_PATH = "res://fonts/DeterminationMono.otf"
 const C_BG     = Color(0.04, 0.04, 0.04)
 const C_BORDER = Color(1.0,  1.0,  1.0)
 const C_WHITE  = Color(1.0,  1.0,  1.0)
@@ -42,6 +42,26 @@ func _ready() -> void:
 	add_to_group("sans")
 	position = GameManager.get_sans()["pos"]
 	GameManager.player_switched.connect(_on_player_switched)
+	
+	set_collision_layer_value(3, true) # sans
+	set_collision_mask_value(1, true)  # world
+	set_collision_mask_value(2, true)  # human
+	set_collision_mask_value(3, true)  # other sans
+	
+	if GameManager.is_multiplayer:
+		var auth_id = GameManager.sans_peer_id
+		if auth_id != 0:
+			set_multiplayer_authority(auth_id)
+		var sync = MultiplayerSynchronizer.new()
+		sync.name = "MultiplayerSynchronizer"
+		sync.replication_config = SceneReplicationConfig.new()
+		sync.replication_config.add_property(".:position")
+		sync.replication_config.add_property("AnimatedSprite2D:animation")
+		sync.replication_config.add_property("AnimatedSprite2D:frame")
+		add_child(sync)
+		if auth_id != 0:
+			sync.set_multiplayer_authority(auth_id)
+		
 	_update_control()
 
 	if ResourceLoader.exists(FONT_PATH):
@@ -52,7 +72,10 @@ func _on_player_switched() -> void:
 	_update_control()
 
 func _update_control() -> void:
-	is_controlled = (GameManager.controlled_player == GameManager.PlayerType.SANS)
+	if GameManager.is_multiplayer:
+		is_controlled = (multiplayer.get_unique_id() == get_multiplayer_authority())
+	else:
+		is_controlled = (GameManager.controlled_player == GameManager.PlayerType.SANS)
 
 
 # ════════════════════════════════════════
@@ -101,9 +124,10 @@ func _physics_process(delta: float) -> void:
 		Input.get_action_strength("ui_down")  - Input.get_action_strength("ui_up")
 	).normalized()
 
-	var speed = walk_speed
+	var mult = GameManager.get_sans_speed_multiplier()
+	var speed = walk_speed * mult
 	if run_mode and direction != Vector2.ZERO:
-		speed = run_speed
+		speed = run_speed * mult
 		GameManager.use_stamina(stamina_run_drain * delta)
 
 	velocity = direction * speed
@@ -220,11 +244,11 @@ func _confirm_context() -> void:
 		"Set Trap":
 			if context_target.has_method("sans_set_trap"):
 				context_target.sans_set_trap(30.0)
-				GameManager.use_stamina(20.0)
+				GameManager.use_stamina(10.0)
 		"Break":
 			if context_target.has_method("sans_break"):
 				context_target.sans_break()
-				GameManager.use_stamina(10.0)
+				GameManager.use_stamina(5.0)
 		"Attack":
 			print("[Sans] Attack monster — TODO")
 		"Cancel":
@@ -274,9 +298,18 @@ func _rebuild_context_ui() -> void:
 	for i in context_options.size():
 		var opt    = context_options[i]
 		var active = (i == context_cursor)
-		var lbl    = _make_label(("❤ " if active else "  ") + opt, 16,
-								  C_YELLOW if active else C_WHITE)
-		vbox.add_child(lbl)
+		var row    = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		if active:
+			var soul_icon = SoulCursor.make_small("sans", 12)
+			row.add_child(soul_icon)
+		else:
+			var sp = Control.new()
+			sp.custom_minimum_size = Vector2(12, 0)
+			row.add_child(sp)
+		var lbl = _make_label(opt, 16, C_YELLOW if active else C_WHITE)
+		row.add_child(lbl)
+		vbox.add_child(row)
 
 
 func _refresh_context_ui() -> void:

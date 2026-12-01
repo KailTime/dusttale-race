@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://sprites/ruins/rooms/11_leaves_room.png" id="bg_room"]
+[ext_resource type="Script" path="res://scripts/rooms/room_base.gd" id="1_base"]
+[ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
+
+[sub_resource type="RectangleShape2D" id="DoorShape0"]
+size = Vector2(12, 44)
+
+[sub_resource type="RectangleShape2D" id="DoorShape1"]
+size = Vector2(44, 12)
+
+[sub_resource type="RectangleShape2D" id="DoorShape2"]
+size = Vector2(12, 44)
+
+[node name="Room11" type="Node2D"]
+editor_description = "11_leaves_room — frame room. Put the picture into Background, drag Walls/FloorOutline along its floor."
+script = ExtResource("1_base")
+map_rect = Rect2(138, 60, 11, 19)
+
+[node name="Backdrop" type="ColorRect" parent="."]
+z_index = -1
+offset_left = -600.0
+offset_top = -400.0
+offset_right = 899.0
+offset_bottom = 818.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Background" type="Sprite2D" parent="."]
+texture = ExtResource("bg_room")
+centered = false
+
+[node name="TileMapLayer" type="TileMapLayer" parent="."]
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="FloorOutline" type="CollisionPolygon2D" parent="Walls"]
+build_mode = 1
+polygon = PackedVector2Array(0, 89, 0, 128, 86, 128, 90, 132, 90, 408, 289, 408, 289, 372, 293, 368, 298, 368, 298, 329, 293, 329, 289, 325, 289, 69, 209, 69, 208, 0, 171, 0, 170, 69, 90, 69, 89, 89)
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="SpawnFromRoom10" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(48, 108.5)
+
+[node name="SpawnFromRoom12" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(190, 85)
+
+[node name="SpawnFromRoom13" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(251, 348.5)
+
+[node name="SavePointSpawns" type="Node2D" parent="."]
+
+[node name="Objects" type="Node2D" parent="."]
+
+[node name="Door_ToRoom10" type="Area2D" parent="Objects"]
+position = Vector2(14, 108.5)
+script = ExtResource("2_door")
+target_room = "Room_10"
+spawn_name = "SpawnFromRoom11"
+door_direction = "west"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom10"]
+shape = SubResource("DoorShape0")
+
+[node name="Door_ToRoom12" type="Area2D" parent="Objects"]
+position = Vector2(190, 6)
+script = ExtResource("2_door")
+target_room = "Room_12"
+spawn_name = "SpawnFromRoom11"
+door_direction = "north"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom12"]
+shape = SubResource("DoorShape1")
+
+[node name="Door_ToRoom13" type="Area2D" parent="Objects"]
+position = Vector2(285, 348.5)
+script = ExtResource("2_door")
+target_room = "Room_13"
+spawn_name = "SpawnFromRoom11"
+door_direction = "east"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom13"]
+shape = SubResource("DoorShape2")
+
+[node name="MonsterSpawns" type="Node2D" parent="."]

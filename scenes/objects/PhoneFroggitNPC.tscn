@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/objects/FroggitNPC.tscn" id="1_froggit"]
+[ext_resource type="Script" path="res://scripts/objects/phone_froggit.gd" id="2_script"]
+
+[node name="PhoneFroggitNPC" instance=ExtResource("1_froggit")]
+script = ExtResource("2_script")

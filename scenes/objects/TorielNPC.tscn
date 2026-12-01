@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/objects/talk_npc.gd" id="1_talk"]
+[ext_resource type="Texture2D" path="res://sprites/npc/toriel/toriel_down.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="Trigger"]
+size = Vector2(44, 40)
+
+[sub_resource type="RectangleShape2D" id="Solid"]
+size = Vector2(26, 12)
+
+[node name="TorielNPC" type="Area2D"]
+collision_layer = 8
+collision_mask = 6
+script = ExtResource("1_talk")
+lines_human = Array[String](["* Ториэль: Ох! Дитя, ты совсем один в Руинах?", "* Ториэль: Здесь опасно бродить одному. Мой дом рядом — заходи, когда устанешь.", "* Ториэль: И... будь осторожен с тем скелетом. Он слишком много улыбается."])
+lines_sans = Array[String](["* Ториэль: О? Кто-то новый в Руинах...", "* Ториэль: Ты не похож на здешних. Ты пришёл... за ребёнком?", "* Санс: . . .", "* Ториэль: Я буду рядом. Помни об этом."])
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -29)
+texture = ExtResource("2_tex")
+hframes = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -8)
+shape = SubResource("Trigger")
+
+[node name="SolidBody" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SolidBody"]
+position = Vector2(0, -4)
+shape = SubResource("Solid")

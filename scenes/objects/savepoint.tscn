@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3 uid="uid://cx6g3s4h7r1l"]
+
+[ext_resource type="Script" uid="uid://u2m81p268ev4" path="res://scripts/world/savepoint.gd" id="1_a71us"]
+[ext_resource type="Texture2D" uid="uid://b1o3s41jod376" path="res://sprites/general/saves.png" id="2_ib1pk"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ib1pk"]
+size = Vector2(20, 20)
+
+[node name="SavePoint" type="Area2D"]
+script = ExtResource("1_a71us")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_ib1pk")
+hframes = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_ib1pk")

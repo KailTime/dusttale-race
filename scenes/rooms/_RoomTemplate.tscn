@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/rooms/room_base.gd" id="1_base"]
+[ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
+
+[sub_resource type="RectangleShape2D" id="DoorShape"]
+size = Vector2(12, 40)
+
+[node name="RoomTemplate" type="Node2D"]
+script = ExtResource("1_base")
+
+[node name="Background" type="Sprite2D" parent="."]
+centered = false
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="FloorOutline" type="CollisionPolygon2D" parent="Walls"]
+build_mode = 1
+polygon = PackedVector2Array(20, 60, 300, 60, 300, 220, 20, 220)
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="SpawnFromPrevious" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(54, 140)
+
+[node name="SpawnFromNext" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(266, 140)
+
+[node name="SavePointSpawns" type="Node2D" parent="."]
+
+[node name="Objects" type="Node2D" parent="."]
+
+[node name="Door_Previous" type="Area2D" parent="Objects"]
+position = Vector2(27, 140)
+script = ExtResource("2_door")
+spawn_name = "SpawnFromNext"
+door_direction = "west"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_Previous"]
+shape = SubResource("DoorShape")
+
+[node name="Door_Next" type="Area2D" parent="Objects"]
+position = Vector2(293, 140)
+script = ExtResource("2_door")
+spawn_name = "SpawnFromPrevious"
+door_direction = "east"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_Next"]
+shape = SubResource("DoorShape")

@@ -14,3 +14,12 @@ export_credentials.cfg
 .mono/
 data_*/
 mono_crash.*.json
+
+# Large local files (GitHub rejects files over 100 MB)
+*.avi
+*.rar
+*.tmp
+video_test/
+
+# Scratch output (previews, zips) — not part of the game
+Claude outputs/

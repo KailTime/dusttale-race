@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/rooms/room_base.gd" id="1_base"]
+[ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
+[ext_resource type="Texture2D" path="res://sprites/ruins/rooms/29_pillar_room.png" id="bg_room"]
+
+[sub_resource type="RectangleShape2D" id="DoorShape0"]
+size = Vector2(12, 44)
+
+[sub_resource type="RectangleShape2D" id="DoorShape1"]
+size = Vector2(12, 44)
+
+[node name="Room29" type="Node2D"]
+editor_description = "29_pillar_room"
+script = ExtResource("1_base")
+map_rect = Rect2(321, 62, 10, 15)
+
+[node name="Backdrop" type="ColorRect" parent="."]
+z_index = -1
+offset_left = -600.0
+offset_top = -400.0
+offset_right = 948.0
+offset_bottom = 829.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Background" type="Sprite2D" parent="."]
+texture = ExtResource("bg_room")
+centered = false
+
+[node name="TileMapLayer" type="TileMapLayer" parent="."]
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="FloorOutline" type="CollisionPolygon2D" parent="Walls"]
+build_mode = 1
+polygon = PackedVector2Array(0, 104, 0, 149, 54, 148, 55, 152, 59, 154, 59, 208, 195, 208, 199, 212, 199, 352, 255, 352, 259, 356, 259, 391, 298, 391, 298, 356, 302, 352, 338, 352, 338, 69, 267, 69, 263, 78, 263, 118, 267, 122, 267, 126, 263, 129, 234, 129, 230, 126, 230, 122, 234, 118, 234, 78, 230, 69, 59, 69, 59, 104, 55, 109, 12, 109, 11, 104)
+
+[node name="Obstacle_1" type="CollisionPolygon2D" parent="Walls"]
+polygon = PackedVector2Array(281, 232, 316, 233, 316, 238, 313, 242, 313, 282, 317, 286, 315, 292, 284, 293, 280, 290, 280, 286, 284, 282, 284, 242, 280, 235)
+
+[node name="Obstacle_2" type="CollisionPolygon2D" parent="Walls"]
+polygon = PackedVector2Array(121, 128, 156, 129, 156, 134, 153, 138, 153, 178, 157, 182, 155, 188, 124, 189, 120, 186, 120, 182, 124, 178, 124, 138, 120, 131)
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="SpawnFromRoom28" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(40, 113)
+
+[node name="SpawnFromRoom36" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(279, 300)
+
+[node name="SavePointSpawns" type="Node2D" parent="."]
+
+[node name="Objects" type="Node2D" parent="."]
+
+[node name="Door_ToRoom28" type="Area2D" parent="Objects"]
+position = Vector2(6, 128)
+script = ExtResource("2_door")
+target_room = "Room_28"
+spawn_name = "SpawnFromRoom29"
+door_direction = "west"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom28"]
+shape = SubResource("DoorShape0")
+
+[node name="Door_ToRoom36" type="Area2D" parent="Objects"]
+position = Vector2(279, 386)
+script = ExtResource("2_door")
+target_room = "Room_36"
+spawn_name = "SpawnFromRoom29"
+door_direction = "south"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom36"]
+shape = SubResource("DoorShape1")
+
+[node name="MonsterSpawns" type="Node2D" parent="."]

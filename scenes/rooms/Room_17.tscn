@@ -1,0 +1,55 @@
+[gd_scene format=3 uid="uid://cr6asnel0k4wc"]
+
+[ext_resource type="Script" uid="uid://b5eu4y33634em" path="res://scripts/rooms/room_base.gd" id="1_base"]
+[ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="2_door"]
+[ext_resource type="Texture2D" uid="uid://dnfofns041v2s" path="res://sprites/ruins/rooms/17_basement.png" id="bg_room"]
+
+[sub_resource type="RectangleShape2D" id="DoorShape0"]
+size = Vector2(44, 12)
+
+[node name="Room17" type="Node2D" unique_id=647860002]
+editor_description = "17_basement — frame room. Put the picture into Background, drag Walls/FloorOutline along its floor."
+script = ExtResource("1_base")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1782677797]
+z_index = -1
+offset_left = -600.0
+offset_top = -400.0
+offset_right = 1118.0
+offset_bottom = 678.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Background" type="Sprite2D" parent="." unique_id=1817107266]
+texture = ExtResource("bg_room")
+centered = false
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=407680147]
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=1944620548]
+
+[node name="FloorOutline" type="CollisionPolygon2D" parent="Walls" unique_id=1695258453]
+build_mode = 1
+polygon = PackedVector2Array(9, 69, 9, 108, 205, 108, 207, 110, 207, 270, 508, 268, 510, 147, 447, 147, 446, 149, 352, 149, 351, 147, 329, 147, 328, 69, 148, 69, 147, 0, 110, 0, 109, 69)
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=1791600432]
+
+[node name="SpawnFromRoom16" type="Marker2D" parent="SpawnPoints" unique_id=860890336]
+position = Vector2(129, 83)
+
+[node name="SavePointSpawns" type="Node2D" parent="." unique_id=140116803]
+
+[node name="Objects" type="Node2D" parent="." unique_id=1780039048]
+
+[node name="Door_ToRoom16" type="Area2D" parent="Objects" unique_id=1677412163]
+position = Vector2(129, 6)
+script = ExtResource("2_door")
+target_room = "Room_16"
+spawn_name = "SpawnFromRoom17"
+door_direction = "north"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom16" unique_id=1019651049]
+position = Vector2(-1, 56)
+shape = SubResource("DoorShape0")
+
+[node name="MonsterSpawns" type="Node2D" parent="." unique_id=1320621260]

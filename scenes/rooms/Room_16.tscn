@@ -1,0 +1,116 @@
+[gd_scene format=3 uid="uid://cf60ypwloects"]
+
+[ext_resource type="Script" uid="uid://b5eu4y33634em" path="res://scripts/rooms/room_base.gd" id="1_base"]
+[ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="2_door"]
+[ext_resource type="Texture2D" uid="uid://dqe0yqu4fgjte" path="res://sprites/ruins/rooms/16_window_hall.png" id="bg_room"]
+[ext_resource type="Script" path="res://scripts/objects/fall_hole.gd" id="fall_hole"]
+
+[sub_resource type="RectangleShape2D" id="DoorShape0"]
+size = Vector2(12, 44)
+
+[sub_resource type="RectangleShape2D" id="DoorShape2"]
+size = Vector2(12, 44)
+
+[sub_resource type="RectangleShape2D" id="FallHoleShape0"]
+size = Vector2(80, 160)
+
+[sub_resource type="RectangleShape2D" id="FallHoleShape1"]
+size = Vector2(20, 100)
+
+[sub_resource type="RectangleShape2D" id="FallHoleShape2"]
+size = Vector2(20, 60)
+
+[sub_resource type="RectangleShape2D" id="FallHoleShape3"]
+size = Vector2(40, 100)
+
+[sub_resource type="RectangleShape2D" id="FallHoleShape4"]
+size = Vector2(28, 40)
+
+[node name="Room16" type="Node2D" unique_id=1835243080]
+editor_description = "16_window_hall — frame room. Put the picture into Background, drag Walls/FloorOutline along its floor."
+script = ExtResource("1_base")
+map_rect = Rect2(189, 76, 19, 11)
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1499443490]
+z_index = -1
+offset_left = -600.0
+offset_top = -400.0
+offset_right = 1179.0
+offset_bottom = 680.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Background" type="Sprite2D" parent="." unique_id=1223092369]
+texture = ExtResource("bg_room")
+centered = false
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=895958284]
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=2095513891]
+
+[node name="FloorOutline" type="CollisionPolygon2D" parent="Walls" unique_id=1257635518]
+build_mode = 1
+polygon = PackedVector2Array(0, 71, 0, 110, 269, 110, 270, 271, 571, 271, 571, 233, 574, 230, 578, 230, 578, 191, 571, 190, 571, 167, 578, 168, 578, 159, 573, 158, 571, 150, 392, 150, 391, 127, 403, 128, 403, 124, 399, 122, 399, 119, 394, 119, 390, 111, 390, 71, 336, 71, 333, 65, 329, 65, 328, 68, 316, 68, 315, 71, 165, 71, 164, 68, 155, 68, 153, 65, 149, 65, 144, 71)
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=297205452]
+
+[node name="SpawnFromRoom15" type="Marker2D" parent="SpawnPoints" unique_id=1726387373]
+position = Vector2(48, 90.5)
+
+[node name="SpawnFromRoom17" type="Marker2D" parent="SpawnPoints" unique_id=1581716374]
+position = Vector2(192, 82)
+
+[node name="SpawnFromRoom18" type="Marker2D" parent="SpawnPoints" unique_id=599714201]
+position = Vector2(531, 163.5)
+
+[node name="SavePointSpawns" type="Node2D" parent="." unique_id=1575020761]
+
+[node name="Objects" type="Node2D" parent="." unique_id=510703168]
+
+[node name="Door_ToRoom15" type="Area2D" parent="Objects" unique_id=1948993499]
+position = Vector2(14, 90.5)
+script = ExtResource("2_door")
+target_room = "Room_15"
+spawn_name = "SpawnFromRoom16"
+door_direction = "west"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom15" unique_id=48385989]
+shape = SubResource("DoorShape0")
+
+[node name="Door_ToRoom18" type="Area2D" parent="Objects" unique_id=2021604873]
+position = Vector2(565, 163.5)
+script = ExtResource("2_door")
+target_room = "Room_18"
+spawn_name = "SpawnFromRoom16"
+door_direction = "east"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom18" unique_id=632259239]
+position = Vector2(9, 45.5)
+shape = SubResource("DoorShape2")
+
+[node name="FallHoles" type="Area2D" parent="Objects"]
+script = ExtResource("fall_hole")
+target_room = "Room_17"
+land_offset = Vector2(-63, -3)
+
+[node name="Hole1" type="CollisionShape2D" parent="Objects/FallHoles"]
+position = Vector2(310, 191)
+shape = SubResource("FallHoleShape0")
+
+[node name="Hole2" type="CollisionShape2D" parent="Objects/FallHoles"]
+position = Vector2(400, 201)
+shape = SubResource("FallHoleShape1")
+
+[node name="Hole3" type="CollisionShape2D" parent="Objects/FallHoles"]
+position = Vector2(460, 241)
+shape = SubResource("FallHoleShape2")
+
+[node name="Hole4" type="CollisionShape2D" parent="Objects/FallHoles"]
+position = Vector2(530, 201)
+shape = SubResource("FallHoleShape3")
+
+[node name="Hole5" type="CollisionShape2D" parent="Objects/FallHoles"]
+position = Vector2(564, 171)
+shape = SubResource("FallHoleShape4")
+
+[node name="MonsterSpawns" type="Node2D" parent="." unique_id=712833382]

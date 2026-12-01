@@ -1,0 +1,171 @@
+[gd_scene format=3 uid="uid://dn3x67tgj8kcn"]
+
+[ext_resource type="Script" path="res://scripts/rooms/room_base.gd" id="9_roombase"]
+[ext_resource type="Texture2D" uid="uid://6jnulrvwq372" path="res://sprites/ruins/ruins_start.png" id="1_raggc"]
+[ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="1_ugvc2"]
+[ext_resource type="Script" uid="uid://4ktvw4iv4vl6" path="res://scripts/objects/chest.gd" id="2_raggc"]
+[ext_resource type="Texture2D" uid="uid://dl7vaj8ehey6l" path="res://sprites/general/chest.png" id="4_51gqb"]
+[ext_resource type="PackedScene" path="res://scenes/objects/JamalNPC.tscn" id="5_jamal"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_51gqb"]
+size = Vector2(61.5, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_raggc"]
+size = Vector2(30, 29.5)
+
+[sub_resource type="RectangleShape2D" id="ChestSolid01"]
+size = Vector2(19, 18)
+
+[sub_resource type="RectangleShape2D" id="WallTop01"]
+size = Vector2(640, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_mtqkf"]
+size = Vector2(415.75, 21)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_a71us"]
+size = Vector2(80, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vwsn0"]
+size = Vector2(301.5, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vqn2n"]
+size = Vector2(60, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_37ggs"]
+size = Vector2(67, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_csf3q"]
+size = Vector2(20, 123)
+
+[node name="Room01" type="Node2D" unique_id=1710757454]
+script = ExtResource("9_roombase")
+map_rect = Rect2(33, 118, 8, 4)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=168422135]
+position = Vector2(577.5, 419.5)
+texture = ExtResource("1_raggc")
+flip_h = true
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=285700326]
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=47098517]
+
+[node name="SpawnHuman" type="Marker2D" parent="SpawnPoints" unique_id=424324458]
+position = Vector2(388, 410)
+
+[node name="SpawnFromRoom02" type="Marker2D" parent="SpawnPoints" unique_id=1598992722]
+position = Vector2(862, 448)
+
+[node name="SavePointSpawns" type="Node2D" parent="." unique_id=255595003]
+
+[node name="Spawn_1" type="Marker2D" parent="SavePointSpawns" unique_id=1104471741]
+position = Vector2(412, 346)
+
+[node name="Spawn_2" type="Marker2D" parent="SavePointSpawns" unique_id=1011492894]
+position = Vector2(294, 407)
+
+[node name="Objects" type="Node2D" parent="." unique_id=2027436760]
+
+[node name="Door_ToRoom02" type="Area2D" parent="Objects" unique_id=1850352605]
+position = Vector2(866, 416)
+script = ExtResource("1_ugvc2")
+target_room = "Room_02"
+spawn_name = "SpawnFromRoom01"
+door_direction = "north"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom02" unique_id=1155964018]
+position = Vector2(-2, -1)
+shape = SubResource("RectangleShape2D_51gqb")
+
+[node name="JamalNPC" parent="Objects" unique_id=494567615 instance=ExtResource("5_jamal")]
+position = Vector2(461, 340)
+
+[node name="Chest_01" type="Area2D" parent="Objects" unique_id=1689332753]
+position = Vector2(540, 367)
+script = ExtResource("2_raggc")
+starting_items = Array[String](["heal_small", "candy"])
+
+[node name="useCol" type="CollisionShape2D" parent="Objects/Chest_01" unique_id=1448725634]
+position = Vector2(-29, 9)
+shape = SubResource("RectangleShape2D_raggc")
+
+[node name="Sprite2D" type="Sprite2D" parent="Objects/Chest_01" unique_id=461203385]
+position = Vector2(-29, 9)
+texture = ExtResource("4_51gqb")
+
+[node name="SolidBody" type="StaticBody2D" parent="Objects/Chest_01" unique_id=1445076663]
+position = Vector2(-30, 16)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Chest_01/SolidBody" unique_id=1029941516]
+position = Vector2(0.5, -7)
+shape = SubResource("ChestSolid01")
+
+[node name="Walls" type="Node2D" parent="." unique_id=1105003293]
+
+[node name="Top" type="StaticBody2D" parent="Walls" unique_id=1666866462]
+position = Vector2(545, 320)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/Top" unique_id=840277602]
+position = Vector2(22, -8)
+shape = SubResource("WallTop01")
+
+[node name="Bottom" type="StaticBody2D" parent="Walls" unique_id=1607185260]
+position = Vector2(545, 565)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/Bottom" unique_id=412262655]
+position = Vector2(153.125, -88.5)
+shape = SubResource("RectangleShape2D_mtqkf")
+
+[node name="CollisionShape2D2" type="CollisionShape2D" parent="Walls/Bottom" unique_id=185200033]
+position = Vector2(-34, -70)
+shape = SubResource("RectangleShape2D_a71us")
+
+[node name="CollisionShape2D14" type="CollisionShape2D" parent="Walls/Bottom" unique_id=1689262367]
+position = Vector2(136.25, -149)
+shape = SubResource("RectangleShape2D_vwsn0")
+
+[node name="CollisionShape2D3" type="CollisionShape2D" parent="Walls/Bottom" unique_id=1721545985]
+position = Vector2(-142.5, -54)
+shape = SubResource("RectangleShape2D_vwsn0")
+
+[node name="CollisionShape2D4" type="CollisionShape2D" parent="Walls/Bottom" unique_id=65519022]
+position = Vector2(-248, -70)
+shape = SubResource("RectangleShape2D_vqn2n")
+
+[node name="CollisionShape2D5" type="CollisionShape2D" parent="Walls/Bottom" unique_id=1737538339]
+position = Vector2(-269.5, -90)
+shape = SubResource("RectangleShape2D_37ggs")
+
+[node name="CollisionShape2D6" type="CollisionShape2D" parent="Walls/Bottom" unique_id=442063409]
+position = Vector2(-288, -111)
+shape = SubResource("RectangleShape2D_37ggs")
+
+[node name="CollisionShape2D10" type="CollisionShape2D" parent="Walls/Bottom" unique_id=1101136979]
+position = Vector2(-4, -202)
+shape = SubResource("RectangleShape2D_csf3q")
+
+[node name="CollisionShape2D12" type="CollisionShape2D" parent="Walls/Bottom" unique_id=430010309]
+position = Vector2(276, -205)
+shape = SubResource("RectangleShape2D_csf3q")
+
+[node name="CollisionShape2D13" type="CollisionShape2D" parent="Walls/Bottom" unique_id=449728278]
+position = Vector2(362, -145)
+shape = SubResource("RectangleShape2D_csf3q")
+
+[node name="CollisionShape2D7" type="CollisionShape2D" parent="Walls/Bottom" unique_id=1837165385]
+position = Vector2(-286, -179.5)
+shape = SubResource("RectangleShape2D_csf3q")
+
+[node name="CollisionShape2D8" type="CollisionShape2D" parent="Walls/Bottom" unique_id=895183457]
+position = Vector2(-262, -231)
+shape = SubResource("RectangleShape2D_37ggs")
+
+[node name="CollisionShape2D9" type="CollisionShape2D" parent="Walls/Bottom" unique_id=1102021796]
+position = Vector2(-20, -230)
+shape = SubResource("RectangleShape2D_37ggs")
+
+[node name="MonsterSpawns" type="Node2D" parent="." unique_id=1977143114]
+position = Vector2(940, 236)
+
+[node name="Spawn_01" type="Marker2D" parent="MonsterSpawns" unique_id=433459374]
+position = Vector2(-37, -10)

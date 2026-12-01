@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/rooms/room_base.gd" id="1_base"]
+[ext_resource type="Script" path="res://scripts/objects/door.gd" id="2_door"]
+[ext_resource type="PackedScene" path="res://scenes/objects/PhoneFroggitNPC.tscn" id="3_phone_froggit"]
+[ext_resource type="Texture2D" path="res://sprites/ruins/rooms/42_tree_yard.png" id="bg_room"]
+
+[sub_resource type="RectangleShape2D" id="DoorShape0"]
+size = Vector2(44, 12)
+
+[sub_resource type="RectangleShape2D" id="DoorShape1"]
+size = Vector2(44, 12)
+
+[node name="Room42" type="Node2D"]
+editor_description = "42_tree_yard"
+script = ExtResource("1_base")
+map_rect = Rect2(363, 48, 8, 14)
+
+[node name="Backdrop" type="ColorRect" parent="."]
+z_index = -1
+offset_left = -600.0
+offset_top = -400.0
+offset_right = 898.0
+offset_bottom = 872.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Background" type="Sprite2D" parent="."]
+texture = ExtResource("bg_room")
+centered = false
+
+[node name="TileMapLayer" type="TileMapLayer" parent="."]
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="FloorOutline" type="CollisionPolygon2D" parent="Walls"]
+build_mode = 1
+polygon = PackedVector2Array(9, 68, 9, 387, 25, 387, 29, 391, 29, 407, 45, 407, 49, 411, 49, 427, 125, 427, 129, 431, 129, 466, 168, 466, 168, 431, 172, 427, 248, 427, 248, 411, 252, 407, 268, 407, 268, 391, 272, 387, 288, 387, 288, 68, 269, 68, 269, 104, 267, 106, 264, 103, 173, 103, 172, 106, 163, 106, 162, 58, 133, 58, 132, 106, 125, 106, 124, 103, 33, 103, 30, 106, 28, 104, 28, 68)
+
+[node name="Obstacle_1" type="CollisionPolygon2D" parent="Walls"]
+polygon = PackedVector2Array(167, 244, 166, 269, 171, 268, 174, 258, 179, 259, 173, 273, 168, 278, 168, 283, 185, 277, 186, 281, 193, 283, 194, 286, 179, 286, 162, 302, 160, 306, 161, 319, 166, 320, 169, 328, 163, 332, 156, 331, 160, 346, 155, 351, 152, 351, 150, 343, 135, 339, 129, 331, 125, 330, 131, 324, 131, 319, 135, 312, 135, 304, 130, 300, 130, 293, 121, 285, 110, 286, 107, 282, 119, 279, 117, 258, 124, 262, 127, 273, 134, 274, 135, 255, 140, 260, 143, 273, 147, 277, 151, 277, 153, 261, 149, 249, 152, 248, 157, 253, 161, 253, 162, 247)
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="SpawnFromRoom44" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(148, 125)
+
+[node name="SpawnFromRoom40" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(148, 430)
+
+[node name="SavePointSpawns" type="Node2D" parent="."]
+
+[node name="Objects" type="Node2D" parent="."]
+
+[node name="Door_ToRoom44" type="Area2D" parent="Objects"]
+position = Vector2(148, 66)
+script = ExtResource("2_door")
+target_room = "Room_44"
+spawn_name = "SpawnFromRoom42"
+door_direction = "north"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom44"]
+shape = SubResource("DoorShape0")
+
+[node name="Door_ToRoom40" type="Area2D" parent="Objects"]
+position = Vector2(148, 466)
+script = ExtResource("2_door")
+target_room = "Room_40"
+spawn_name = "SpawnFromRoom42"
+door_direction = "south"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom40"]
+shape = SubResource("DoorShape1")
+
+[node name="PhoneFroggit" parent="Objects" instance=ExtResource("3_phone_froggit")]
+position = Vector2(148, 200)
+
+[node name="MonsterSpawns" type="Node2D" parent="."]

@@ -1,6 +1,7 @@
-# chest.gd — Shared chest system
-# ALL chests in a location share ONE inventory stored in GameManager.
-# Any player can open any chest and see/take/store the same items.
+# chest.gd — the shared chest, an "ender chest" for both players.
+# EVERY chest opens the same storage (GameManager.chest_items()): what the Human puts in
+# one chest, Sans can take out of any other, and the other way round. Synced online
+# through the host (GameManager.chest_put / chest_take).
 #
 # FUTURE: Sans sabotage — trap, break
 extends Area2D
@@ -25,7 +26,7 @@ var active_side:   String = "right"
 var ui_layer:      CanvasLayer = null
 
 var font: FontFile = null
-const FONT_PATH = "res://fonts/DeterminationMono.ttf"
+const FONT_PATH = "res://fonts/DeterminationMono.otf"
 const C_BG     = Color(0.04, 0.04, 0.04)
 const C_BORDER = Color(1.0,  1.0,  1.0)
 const C_WHITE  = Color(1.0,  1.0,  1.0)
@@ -50,10 +51,20 @@ func _ready() -> void:
 			"trap_timer": 0.0,
 		}
 
+	set_collision_mask_value(2, true)
+	set_collision_mask_value(3, true)
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 	GameManager.state_changed.connect(_sync_visual)
+	GameManager.chest_changed.connect(_on_chest_changed)
 	_sync_visual()
+
+
+# The other player changed the chest while this one is open: redraw it.
+func _on_chest_changed() -> void:
+	if ui_open:
+		right_cursor = clampi(right_cursor, 0, maxi(0, _chest_inv().size() - 1))
+		_refresh_ui()
 
 
 # ════════════════════════════════════════
@@ -61,6 +72,8 @@ func _ready() -> void:
 # ════════════════════════════════════════
 func _on_body_entered(body: Node) -> void:
 	if not body.is_in_group("players"):
+		return
+	if "is_controlled" in body and not body.is_controlled:
 		return
 	player_nearby = body
 	player_key    = "human" if body.is_in_group("human") else "sans"
@@ -100,51 +113,66 @@ func _process(delta: float) -> void:
 			chest["trap_timer"] = 0.0
 			print("[Chest] Trap expired.")
 
-	if ui_open:
-		_handle_ui_input()
+func _unhandled_input(event: InputEvent) -> void:
+	if ui_open: return
+	if not player_nearby: return
+	if not event.is_action_pressed("interact"): return
+	
+	# Verify that the nearby player is the one currently controlled
+	var active = "human" if GameManager.controlled_player == GameManager.PlayerType.HUMAN else "sans"
+	if player_key != active:
 		return
 
-	if player_nearby and Input.is_action_just_pressed("interact"):
-		var c = _chest_data()
-		if c["broken"]:
-			return  # can't open broken chest
-		if c["trapped"] and player_key == "human":
-			_trigger_trap()
-			return
-		_open_ui()
+	var c = _chest_data()
+	if c["broken"]:
+		return  # can't open broken chest
+	if c["trapped"] and player_key == "human":
+		_trigger_trap()
+		get_viewport().set_input_as_handled()
+		return
+		
+	_open_ui()
+	get_viewport().set_input_as_handled()
+
+func _input(event: InputEvent) -> void:
+	if not ui_open: return
+	if not (event is InputEventKey and event.pressed and not event.echo): return
+	
+	_handle_ui_input(event)
+	get_viewport().set_input_as_handled()
 
 
-func _handle_ui_input() -> void:
-	if Input.is_action_just_pressed("run"):
+func _handle_ui_input(event: InputEvent) -> void:
+	if event.is_action("run"):
 		_close_ui()
 		return
 
-	if Input.is_action_just_pressed("ui_left"):
+	if event.is_action("ui_left"):
 		active_side = "left"
 		_refresh_ui()
-	if Input.is_action_just_pressed("ui_right"):
+	if event.is_action("ui_right"):
 		active_side = "right"
 		_refresh_ui()
 
 	if active_side == "left":
 		var inv = _player_inv()
-		if Input.is_action_just_pressed("ui_down") and inv.size() > 0:
+		if event.is_action("ui_down") and inv.size() > 0:
 			left_cursor = (left_cursor + 1) % inv.size()
 			_refresh_ui()
-		if Input.is_action_just_pressed("ui_up") and inv.size() > 0:
+		if event.is_action("ui_up") and inv.size() > 0:
 			left_cursor = (left_cursor - 1 + inv.size()) % inv.size()
 			_refresh_ui()
-		if Input.is_action_just_pressed("interact"):
+		if event.is_action("interact"):
 			_transfer_to_chest()
 	else:
 		var cinv = _chest_inv()
-		if Input.is_action_just_pressed("ui_down") and cinv.size() > 0:
+		if event.is_action("ui_down") and cinv.size() > 0:
 			right_cursor = (right_cursor + 1) % cinv.size()
 			_refresh_ui()
-		if Input.is_action_just_pressed("ui_up") and cinv.size() > 0:
+		if event.is_action("ui_up") and cinv.size() > 0:
 			right_cursor = (right_cursor - 1 + cinv.size()) % cinv.size()
 			_refresh_ui()
-		if Input.is_action_just_pressed("interact"):
+		if event.is_action("interact"):
 			_transfer_to_player()
 
 
@@ -156,8 +184,8 @@ func _transfer_to_chest() -> void:
 	if inv.is_empty() or left_cursor >= inv.size():
 		return
 	var item_id = inv[left_cursor]
-	GameManager.remove_item(player_key, item_id)
-	_chest_inv().append(item_id)
+	if not GameManager.chest_put(player_key, item_id):
+		return
 	left_cursor = clamp(left_cursor, 0, max(0, _player_inv().size() - 1))
 	_refresh_ui()
 	print("[Chest] %s stored: %s" % [player_key, item_id])
@@ -168,8 +196,8 @@ func _transfer_to_player() -> void:
 	if cinv.is_empty() or right_cursor >= cinv.size():
 		return
 	var item_id = cinv[right_cursor]
-	cinv.remove_at(right_cursor)
-	GameManager.add_item(player_key, item_id)
+	if not GameManager.chest_take(player_key, item_id):
+		return  # inventory full (or someone just took it): the item stays in the chest
 	right_cursor = clamp(right_cursor, 0, max(0, _chest_inv().size() - 1))
 	_refresh_ui()
 	print("[Chest] %s took: %s" % [player_key, item_id])
@@ -247,8 +275,9 @@ func _rebuild_ui() -> void:
 	ui_layer.add_child(overlay)
 
 	# Title
-	_add_floating_label(ui_layer, "— CHEST —", 18, C_WHITE, Vector2(280, 28))
-	_add_floating_label(ui_layer, "← → switch    Z transfer    X close", 12, C_DIM, Vector2(160, 54))
+	_add_floating_label(ui_layer, "— ОБЩИЙ СУНДУК —", 18, C_WHITE, Vector2(220, 28))
+	_add_floating_label(ui_layer, "← → сторона    Z переложить    X закрыть", 12, C_DIM, Vector2(150, 54))
+	_add_floating_label(ui_layer, "Во всех сундуках одно и то же. Что положишь — может взять и другой.", 11, C_DIM, Vector2(60, 384))
 
 	# Left = player inventory
 	var p_name = GameManager.world_state[player_key].get("name", player_key)
@@ -256,9 +285,9 @@ func _rebuild_ui() -> void:
 		p_name + " (you)", _player_inv(), left_cursor, active_side == "left")
 
 	# Right = shared chest
-	var chest_title = "Chest"
+	var chest_title = "Сундук"
 	if _chest_data()["trapped"]:
-		chest_title = "Chest ⚠"
+		chest_title = "Сундук (!)"
 	_build_panel(Vector2(320, 85), Vector2(240, 290),
 		chest_title, _chest_inv(), right_cursor, active_side == "right")
 
@@ -294,11 +323,18 @@ func _build_panel(pos: Vector2, size: Vector2, title: String,
 			var d      = GameManager.get_item_data(items[i])
 			var label  = d.get("name", items[i])
 			var active = (i == cursor_idx and is_active)
-			vbox.add_child(_make_label(
-				("❤ " if active else "  ") + label,
-				14,
-				C_YELLOW if active else C_WHITE
-			))
+			var row = HBoxContainer.new()
+			row.add_theme_constant_override("separation", 6)
+			if active:
+				var p_key = player_key if player_key != "" else ("human" if GameManager.controlled_player == GameManager.PlayerType.HUMAN else "sans")
+				var soul_icon = SoulCursor.make_small(p_key, 12)
+				row.add_child(soul_icon)
+			else:
+				var sp = Control.new()
+				sp.custom_minimum_size = Vector2(12, 0)
+				row.add_child(sp)
+			row.add_child(_make_label(label, 14, C_YELLOW if active else C_WHITE))
+			vbox.add_child(row)
 
 
 func _refresh_ui() -> void:
@@ -328,7 +364,7 @@ func _chest_data() -> Dictionary:
 	return chests.get("shared_chest", {})
 
 func _chest_inv() -> Array:
-	return _chest_data().get("items", [])
+	return GameManager.chest_items()
 
 func _player_inv() -> Array:
 	return GameManager.world_state[player_key]["inventory"]

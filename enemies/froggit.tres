@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://gtb0am7wo73"]
+
+[ext_resource type="Script" uid="uid://wgu0a8mcd6d8" path="res://scripts/battle/enemy_data.gd" id="1_ud6y3"]
+[ext_resource type="Texture2D" uid="uid://8pkr7bm1qbaj" path="res://sprites/enemies/froggit/battle/froggit_legs.png" id="2_legs"]
+[ext_resource type="Texture2D" uid="uid://y0wn8lkhiyom" path="res://sprites/enemies/froggit/battle/froggit_head.png" id="3_head"]
+
+[resource]
+script = ExtResource("1_ud6y3")
+name = "Froggit"
+max_hp = 30
+attack = 4
+defense = 5
+exp_reward = 10
+gold_reward = 2
+sprite = ExtResource("2_legs")
+head_sprite = ExtResource("3_head")
+act_options = ["Check", "Compliment", "Threaten"]
+check_description = "Жизнь оканчивается каждый раз слишком быстро."
+check_description_sans = "Прости..."
+encounter_text = "Фроггит преграждает путь!"
+speech_quotes = ["Ribbit, ribbit.", "Hop, hop.", "Croak..."]

@@ -1,0 +1,99 @@
+[gd_scene format=3 uid="uid://buua55s64fihv"]
+
+[ext_resource type="Script" uid="uid://b5eu4y33634em" path="res://scripts/rooms/room_base.gd" id="1_base"]
+[ext_resource type="Script" uid="uid://bdptdhtlaist0" path="res://scripts/objects/door.gd" id="2_door"]
+[ext_resource type="Texture2D" uid="uid://dw233p1d0q8c3" path="res://sprites/ruins/rooms/06_door_room.png" id="bg_room"]
+[ext_resource type="PackedScene" path="res://scenes/objects/RuinsSpikes.tscn" id="spikes"]
+
+[ext_resource type="PackedScene" path="res://scenes/objects/DummyNPC.tscn" id="9_dummy"]
+
+[sub_resource type="RectangleShape2D" id="DoorShape0"]
+size = Vector2(12, 44)
+
+[sub_resource type="RectangleShape2D" id="DoorShape1"]
+size = Vector2(44, 12)
+
+[sub_resource type="RectangleShape2D" id="DoorShape_ToRoom27"]
+size = Vector2(44, 12)
+
+[node name="Room06" type="Node2D" unique_id=1850844229]
+editor_description = "бей манекен, получи пиздюлей"
+script = ExtResource("1_base")
+map_rect = Rect2(55, 68, 8, 7)
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=69723767]
+z_index = -1
+offset_left = -600.0
+offset_top = -400.0
+offset_right = 919.0
+offset_bottom = 640.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Background" type="Sprite2D" parent="." unique_id=1960666141]
+texture = ExtResource("bg_room")
+centered = false
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=1373539488]
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=437557469]
+
+[node name="FloorOutline" type="CollisionPolygon2D" parent="Walls" unique_id=1493273082]
+build_mode = 1
+polygon = PackedVector2Array(0, 190, 86, 190, 90, 194, 90, 210, 106, 210, 110, 214, 110, 230, 169, 230, 169, 240, 209, 240, 209, 230, 269, 230, 269, 214, 273, 210, 289, 210, 289, 194, 293, 190, 309, 190, 309, 131, 290, 131, 289, 111, 269, 110, 269, 91, 208, 90, 209, 0, 170, 0, 170, 91, 110, 91, 110, 110, 90, 111, 90, 130, 70, 131, 69, 151, 0, 151)
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=367568656]
+
+[node name="SpawnFromRoom05" type="Marker2D" parent="SpawnPoints" unique_id=276055094]
+position = Vector2(48, 170.5)
+
+[node name="SpawnFromRoom07" type="Marker2D" parent="SpawnPoints" unique_id=385124307]
+position = Vector2(190, 107)
+
+[node name="SavePointSpawns" type="Node2D" parent="." unique_id=866833574]
+
+[node name="Objects" type="Node2D" parent="." unique_id=821146051]
+
+[node name="Door_ToRoom05" type="Area2D" parent="Objects" unique_id=568572875]
+position = Vector2(3, 170.5)
+script = ExtResource("2_door")
+target_room = "Room_05"
+spawn_name = "SpawnFromRoom06"
+door_direction = "west"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom05" unique_id=67890260]
+shape = SubResource("DoorShape0")
+
+[node name="Door_ToRoom07" type="Area2D" parent="Objects" unique_id=1479792990]
+position = Vector2(190, 6)
+script = ExtResource("2_door")
+target_room = "Room_07"
+spawn_name = "SpawnFromRoom06"
+door_direction = "north"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom07" unique_id=430586324]
+shape = SubResource("DoorShape1")
+
+[node name="Spikes_Exit" parent="Objects" unique_id=924933153 instance=ExtResource("spikes")]
+position = Vector2(-11, 153)
+size_tiles = Vector2i(1, 2)
+group = "exit"
+trap_room = "Room_05"
+
+[node name="DummyNPC" parent="Objects" instance=ExtResource("9_dummy")]
+position = Vector2(190, 165)
+
+[node name="MonsterSpawns" type="Node2D" parent="." unique_id=1123676342]
+
+[node name="SpawnFromRoom27" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(189, 208)
+
+[node name="Door_ToRoom27" type="Area2D" parent="Objects"]
+position = Vector2(189, 234)
+script = ExtResource("2_door")
+target_room = "Room_27"
+spawn_name = "SpawnFromRoom06"
+door_direction = "south"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Door_ToRoom27"]
+shape = SubResource("DoorShape_ToRoom27")

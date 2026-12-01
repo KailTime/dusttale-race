@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cx8n3lay2741d"]
+
+[ext_resource type="Script" path="res://scripts/battle/battle_core.gd" id="1_battle_core"]
+
+[node name="BattleCore" type="Node2D"]
+script = ExtResource("1_battle_core")

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_data.gd" id="1_data"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/vegetoid/battle/vegetoid_0.png" id="f0"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/vegetoid/battle/vegetoid_1.png" id="f1"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/vegetoid/attacks/vegetoid_bullet_0.png" id="b0"]
+
+[resource]
+script = ExtResource("1_data")
+name = "Vegetoid"
+max_hp = 34
+attack = 4
+defense = 2
+exp_reward = 6
+gold_reward = 4
+sprite = ExtResource("f0")
+sprite_frame2 = ExtResource("f1")
+battle_scale = 1.3
+act_options = Array[String](["Check", "Поесть", "Отказаться"])
+check_description = "Растит на себе морковку. Очень хочет, чтобы ты её съел."
+check_description_sans = "ешь овощи, говорили они. ну, вот, я смотрю на овощ."
+encounter_text = "Вегетоид вылез из грядки."
+speech_quotes = Array[String](["Ешь овощи!", "Хрум-хрум!", "Витамины!"])
+act_texts = {
+"Поесть": "* Ты откусываешь от Вегетоида.\n* Хрустит. Он очень этим горд.",
+"Отказаться": "* Ты отказываешься от овощей.\n* Вегетоид обиделся на всю грядку."
+}
+spare_acts = Array[String](["Поесть"])
+spared_quote = "Наконец-то кто-то поел!"
+sans_meet_text = "* Вегетоид: Овощей хочешь?\n* Санс: . . ."
+bullet_textures = Array[Texture2D]([ExtResource("b0")])
+attack_style = "rain"
+bullet_count = 12
