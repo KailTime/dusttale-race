@@ -123,6 +123,8 @@ static func create_for_enemy(p_enemy_data: EnemyData) -> BaseMonster:
 		return JamalMonster.new()
 	elif "human" in ename or "человек" in ename:
 		return HumanMonster.new()
+	elif "napstablook" in ename or "напстаблук" in ename:
+		return NapstablookMonster.new()
 	elif "toriel" in ename or "ториэль" in ename:
 		return TorielMonster.new()
 	elif "dummy" in ename or "манекен" in ename:

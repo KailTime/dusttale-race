@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/objects/froggit_npc.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/napstablook/overworld/napsta_lying.png" id="2_tex"]
+[ext_resource type="Resource" path="res://enemies/napstablook.tres" id="3_data"]
+
+[sub_resource type="RectangleShape2D" id="Trigger"]
+size = Vector2(46, 34)
+
+[sub_resource type="RectangleShape2D" id="Solid"]
+size = Vector2(36, 12)
+
+[node name="NapstablookNPC" type="Area2D" groups=["enemies"]]
+collision_layer = 8
+collision_mask = 6
+script = ExtResource("1_npc")
+enemy_resource = ExtResource("3_data")
+hunts_human = false
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -12)
+texture = ExtResource("2_tex")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -8)
+shape = SubResource("Trigger")
+
+[node name="SolidBody" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SolidBody"]
+position = Vector2(0, -4)
+shape = SubResource("Solid")

@@ -8,6 +8,15 @@
 
 [ext_resource type="PackedScene" path="res://scenes/objects/ItemPickup.tscn" id="it_pickup"]
 
+[ext_resource type="Script" path="res://scripts/objects/shop.gd" id="shop"]
+[ext_resource type="Script" path="res://scripts/objects/talk_npc.gd" id="talk"]
+
+[sub_resource type="RectangleShape2D" id="WebShape"]
+size = Vector2(34, 26)
+
+[sub_resource type="RectangleShape2D" id="SignShape"]
+size = Vector2(30, 24)
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(12, 44)
 
@@ -67,3 +76,38 @@ position = Vector2(256, 115)
 [node name="Pickup_SpiderShawl" parent="Objects" instance=ExtResource("it_pickup")]
 position = Vector2(155, 100)
 item_id = "spider_shawl"
+
+[node name="Shop_SmallWeb" type="Area2D" parent="Objects"]
+position = Vector2(178, 82)
+script = ExtResource("shop")
+shop_title = "Паучья выпечка"
+goods = Array[String](["spider_donut"])
+prices = Array[int]([7])
+greeting = "* На паутине написано:\n* «Паучий пончик — 7G».\n* Деньги идут на помощь настоящим паукам."
+greeting_sans = "* «Паучий пончик — 7G».\n* санс: даже у пауков бизнес."
+bought_text = "* С паутины спускаются пауки и отдают пончик."
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Shop_SmallWeb"]
+shape = SubResource("WebShape")
+
+[node name="Shop_BigWeb" type="Area2D" parent="Objects"]
+position = Vector2(238, 82)
+script = ExtResource("shop")
+shop_title = "Паучья выпечка"
+goods = Array[String](["spider_cider"])
+prices = Array[int]([18])
+greeting = "* На паутине написано:\n* «Паучий сидр — 18G».\n* Деньги идут на помощь настоящим паукам."
+greeting_sans = "* «Паучий сидр — 18G».\n* санс: дороговато для сидра из лапок."
+bought_text = "* Пауки, кряхтя, спускают кувшин."
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/Shop_BigWeb"]
+shape = SubResource("WebShape")
+
+[node name="BakeSaleSign" type="Area2D" parent="Objects"]
+position = Vector2(208, 112)
+script = ExtResource("talk")
+lines_human = Array[String](["* «ПАУЧЬЯ ВЫПЕЧКА».\n* Все деньги — на помощь настоящим паукам.", "* Подойди к паутине и нажми Z."])
+lines_sans = Array[String](["* «ПАУЧЬЯ ВЫПЕЧКА».\n* Все деньги — на помощь настоящим паукам.", "* санс: ...надеюсь, пауки меня не узнают."])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/BakeSaleSign"]
+shape = SubResource("SignShape")

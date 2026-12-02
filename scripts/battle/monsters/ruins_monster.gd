@@ -125,11 +125,13 @@ func _bounce(battle: Node, box: Rect2, n: int) -> void:
 
 
 # One bullet that follows `path(t)` for `life` seconds (t = seconds since it appeared).
-func _fly(battle: Node, path: Callable, life: float) -> void:
+# `textures`: other bullet frames than the monster's own (enemy_data.bullet_textures).
+func _fly(battle: Node, path: Callable, life: float, textures: Array = []) -> void:
+	var frames: Array = textures if not textures.is_empty() else Array(enemy_data.bullet_textures)
 	var b := Area2D.new()
 	b.z_index = 16
 	var spr := Sprite2D.new()
-	spr.texture = enemy_data.bullet_textures[0]
+	spr.texture = frames[0]
 	spr.scale = Vector2.ONE * BULLET_SCALE
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	b.add_child(spr)
@@ -144,7 +146,6 @@ func _fly(battle: Node, path: Callable, life: float) -> void:
 		if body == get_soul(battle):
 			trigger_hit(battle))
 	var t := 0.0
-	var frames := enemy_data.bullet_textures
 	while is_instance_valid(b) and is_battle_active(battle) and t < life:
 		t += battle.get_process_delta_time()
 		b.position = path.call(t)

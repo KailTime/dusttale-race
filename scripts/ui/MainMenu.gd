@@ -40,6 +40,7 @@ func _ready() -> void:
 	GameManager.flowey_choice = ""         # ...and Flowey has not met the Human
 	GameManager.intro = GameManager.INTRO_START.duplicate()   # ...and nobody has called Toriel
 	GameManager.reset_round_story()                            # ...and Toriel is not home yet
+	GameManager.sans_path = ""                                 # ...and Sans has not broken down
 	if ResourceLoader.exists(FONT_PATH):
 		font = load(FONT_PATH)
 	_build_ui()
@@ -119,6 +120,8 @@ func _build_popups_and_achievements_ui() -> void:
 	achievements_overlay.size = Vector2(712, 480)
 	add_child(achievements_overlay)
 
+var _ach_scroll: ScrollContainer
+
 func _show_achievements_list() -> void:
 	is_achievements_open = true
 	if soul_node: soul_node.visible = false
@@ -126,60 +129,79 @@ func _show_achievements_list() -> void:
 	for child in achievements_overlay.get_children():
 		child.queue_free()
 
-	var vbox = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 16)
-
+	var outer = VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 10)
 	var header = Label.new()
-	header.text = "★ СПИСОК ДОСТИЖЕНИЙ ★"
+	var achs = GameManager.achievements
+	var got := 0
+	for key in achs.keys():
+		if achs[key]["unlocked"]:
+			got += 1
+	header.text = "★ ДОСТИЖЕНИЯ  %d / %d ★" % [got, achs.size()]
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header.add_theme_color_override("font_color", Color(1, 0.9, 0.2, 1))
 	header.add_theme_font_size_override("font_size", 24)
 	if font: header.add_theme_font_override("font", font)
-	vbox.add_child(header)
+	outer.add_child(header)
 
-	var achs = GameManager.achievements
-	for key in achs.keys():
-		var ach = achs[key]
-		var item_hbox = HBoxContainer.new()
-		
-		# The game's pixel soul instead of an emoji: red when unlocked, dark grey when locked.
-		var icon = SoulCursor.make_small("human", 20)
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		if not ach["unlocked"]:
-			icon.modulate = Color(0.3, 0.3, 0.3)
-		item_hbox.add_child(icon)
-		var gap = Control.new()
-		gap.custom_minimum_size = Vector2(10, 0)
-		item_hbox.add_child(gap)
+	_ach_scroll = ScrollContainer.new()
+	_ach_scroll.custom_minimum_size = Vector2(660, 360)
+	_ach_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(_ach_scroll)
+	var vbox = VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	_ach_scroll.add_child(vbox)
 
-		var text_vbox = VBoxContainer.new()
-		var title = Label.new()
-		title.text = (ach["title"] if ach["unlocked"] else "???") + (" [ВЫПОЛНЕНО]" if ach["unlocked"] else " [ЗАКРЫТО]")
-		title.add_theme_color_override("font_color", Color(1, 1, 1, 1) if ach["unlocked"] else C_DIM)
-		title.add_theme_font_size_override("font_size", 18)
-		if font: title.add_theme_font_override("font", font)
-		text_vbox.add_child(title)
-
-		var desc = Label.new()
-		desc.text = ach["desc"] if ach["unlocked"] else "???"
-		desc.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75, 1) if ach["unlocked"] else Color(0.35, 0.35, 0.35, 1))
-		desc.add_theme_font_size_override("font_size", 14)
-		if font: desc.add_theme_font_override("font", font)
-		text_vbox.add_child(desc)
-
-		item_hbox.add_child(text_vbox)
-		vbox.add_child(item_hbox)
+	for group in [["game", "— ИГРА —"], ["jamal", "— СЕКРЕТ —"]]:
+		var gl = Label.new()
+		gl.text = group[1]
+		gl.add_theme_color_override("font_color", Color(1, 0.9, 0.2, 0.8))
+		gl.add_theme_font_size_override("font_size", 16)
+		if font: gl.add_theme_font_override("font", font)
+		vbox.add_child(gl)
+		for key in achs.keys():
+			var ach = achs[key]
+			if ach.get("group", "game") != group[0]:
+				continue
+			var secret: bool = group[0] == "jamal" and not ach["unlocked"]
+			var item_hbox = HBoxContainer.new()
+			# The game's pixel soul instead of an emoji: red when unlocked, dark grey when locked.
+			var icon = SoulCursor.make_small("human", 20)
+			icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			if not ach["unlocked"]:
+				icon.modulate = Color(0.3, 0.3, 0.3)
+			item_hbox.add_child(icon)
+			var gap = Control.new()
+			gap.custom_minimum_size = Vector2(10, 0)
+			item_hbox.add_child(gap)
+			var text_vbox = VBoxContainer.new()
+			var title = Label.new()
+			title.text = "???" if secret else ach["title"]
+			title.add_theme_color_override("font_color", Color(1, 1, 1, 1) if ach["unlocked"] else C_DIM)
+			title.add_theme_font_size_override("font_size", 18)
+			if font: title.add_theme_font_override("font", font)
+			text_vbox.add_child(title)
+			var desc = Label.new()
+			desc.text = "???" if secret else ach["desc"]
+			desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			desc.custom_minimum_size = Vector2(580, 0)
+			desc.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75, 1) if ach["unlocked"] else Color(0.4, 0.4, 0.4, 1))
+			desc.add_theme_font_size_override("font_size", 14)
+			if font: desc.add_theme_font_override("font", font)
+			text_vbox.add_child(desc)
+			item_hbox.add_child(text_vbox)
+			vbox.add_child(item_hbox)
 
 	var close_hint = Label.new()
-	close_hint.text = "\n[ Нажмите X или ESC чтобы закрыть ]"
+	close_hint.text = "↑ ↓ листать    X — закрыть"
 	close_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	close_hint.add_theme_color_override("font_color", C_DIM)
 	close_hint.add_theme_font_size_override("font_size", 14)
 	if font: close_hint.add_theme_font_override("font", font)
-	vbox.add_child(close_hint)
+	outer.add_child(close_hint)
 
-	achievements_overlay.add_child(vbox)
+	achievements_overlay.add_child(outer)
 	achievements_overlay.visible = true
 
 func _close_achievements_list() -> void:
@@ -201,6 +223,14 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if is_achievements_open:
+		if is_instance_valid(_ach_scroll) and (event.is_action("ui_down") or event.keycode in [KEY_DOWN, KEY_S]):
+			_ach_scroll.scroll_vertical += 40
+			get_viewport().set_input_as_handled()
+			return
+		if is_instance_valid(_ach_scroll) and (event.is_action("ui_up") or event.keycode in [KEY_UP, KEY_W]):
+			_ach_scroll.scroll_vertical -= 40
+			get_viewport().set_input_as_handled()
+			return
 		if event.is_action("ui_cancel") or event.keycode == KEY_X or event.keycode == KEY_ESCAPE or event.keycode == KEY_Z:
 			_close_achievements_list()
 			get_viewport().set_input_as_handled()

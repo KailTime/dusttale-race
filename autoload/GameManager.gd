@@ -74,6 +74,19 @@ const ITEMS: Dictionary = {
 		"desc_sans": "* карта. обведены места, где он сохраняется.\n* (Пока она у тебя, они видны на карте.)",
 		"at_bonus": 0, "df_bonus": 0, "hp_restore": 0, "stamina_restore": 0, "droppable": true,
 	},
+	# ── The spider bake sale (Room_21): bought with gold ──
+	"spider_donut": {
+		"name": "Паучий пончик", "type": "consumable",
+		"desc_human": "* \"Паучий пончик\" — восстанавливает {hp} ОЗ.\n* Сделан пауками, для пауков, из пауков.",
+		"desc_sans": "* Пончик с паутиной.\n* Восстанавливает {st} стамины.",
+		"at_bonus": 0, "df_bonus": 0, "hp_restore": 12, "stamina_restore": 15, "droppable": true,
+	},
+	"spider_cider": {
+		"name": "Паучий сидр", "type": "consumable",
+		"desc_human": "* \"Паучий сидр\" — восстанавливает {hp} ОЗ.\n* Из целых пауков, не только соков.",
+		"desc_sans": "* Сидр. Пахнет... лапками.\n* Восстанавливает {st} стамины.",
+		"at_bonus": 0, "df_bonus": 0, "hp_restore": 24, "stamina_restore": 30, "droppable": true,
+	},
 	# ── Food: heals the Human, restores Sans's stamina ──
 	"candy": {
 		"name": "Конфета", "type": "consumable",
@@ -428,22 +441,13 @@ signal pvp_round_ended()
 signal pvp_round_event(kind: String, value: float)
 
 # ── Achievements ──
+# Five of them. "group": "game" — the main game; "jamal" — the secret (hidden until unlocked).
 var achievements: Dictionary = {
-	"why_enter": {
-		"title": "И нафига зашел сюда?",
-		"desc": "Отказаться от прикола Джамала",
-		"unlocked": false
-	},
-	"pacifist": {
-		"title": "Прикольный праздник",
-		"desc": "Отметь день рождения",
-		"unlocked": false
-	},
-	"genocide": {
-		"title": "Месть?",
-		"desc": "Пусть уже выберет себе день рождения 1 раз в год",
-		"unlocked": false
-	}
+	"start_human": {"group": "game", "title": "Упавший", "desc": "Начни игру за человека", "unlocked": false},
+	"lv5_human": {"group": "game", "title": "Не такой уж невинный", "desc": "Получи 5 УР за человека", "unlocked": false},
+	"start_sans": {"group": "game", "title": "Не до шуток", "desc": "Начни игру за Санса", "unlocked": false},
+	"lv5_sans": {"group": "game", "title": "Тяжёлая ноша", "desc": "Получи 5 УР за Санса", "unlocked": false},
+	"jamal_fight": {"group": "jamal", "title": "С днём рождения?", "desc": "Начни бой с другом в режиме Джамала", "unlocked": false},
 }
 
 const ACHIEVEMENTS_FILE = "user://achievements.json"
@@ -473,12 +477,45 @@ func reset_achievements() -> void:
 	_save_achievements()
 	print("[GameManager] Achievements have been reset.")
 
+# A little "★ Достижение" box sliding in at the top for a few seconds.
+func _achievement_toast(title: String) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 130
+	get_tree().root.add_child(layer)
+	var panel := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0, 0, 0, 0.9)
+	st.border_color = Color(1, 0.92, 0.016)
+	st.set_border_width_all(3)
+	st.content_margin_left = 16
+	st.content_margin_right = 16
+	st.content_margin_top = 8
+	st.content_margin_bottom = 8
+	panel.add_theme_stylebox_override("panel", st)
+	var l := Label.new()
+	l.text = "★ Достижение: " + title
+	l.add_theme_font_size_override("font_size", 18)
+	l.add_theme_color_override("font_color", Color(1, 0.92, 0.016))
+	if ResourceLoader.exists("res://fonts/DeterminationMono.otf"):
+		l.add_theme_font_override("font", load("res://fonts/DeterminationMono.otf"))
+	panel.add_child(l)
+	layer.add_child(panel)
+	var w := panel.get_combined_minimum_size().x
+	panel.position = Vector2((1152 - w) / 2.0, -60)
+	var tw := panel.create_tween()
+	tw.tween_property(panel, "position:y", 14.0, 0.35).set_trans(Tween.TRANS_BACK)
+	tw.tween_interval(2.6)
+	tw.tween_property(panel, "position:y", -60.0, 0.3)
+	tw.tween_callback(layer.queue_free)
+
+
 func unlock_achievement(id: String) -> bool:
 	if achievements.has(id) and not achievements[id]["unlocked"]:
 		achievements[id]["unlocked"] = true
 		_save_achievements()
 		achievement_unlocked.emit(id, achievements[id])
 		print("[Achievement Unlocked] ", achievements[id]["title"])
+		_achievement_toast(achievements[id]["title"])
 		return true
 	return false
 
@@ -775,6 +812,7 @@ func sync_roles_and_start_match(h_peer_id: int, s_peer_id: int, h_name: String, 
 		human_peer_id, h_name, sans_peer_id, s_name, get_controlled_name()
 	])
 	if secret_jamal:
+		unlock_achievement("jamal_fight")
 		begin_jamal_battle()   # straight into the boss fight, no Ruins
 		get_tree().change_scene_to_file(JAMAL_ARENA)
 		return
@@ -1047,6 +1085,10 @@ func switch_controlled_player() -> void:
 	emit_signal("player_switched")
 	emit_signal("state_changed")
 	print("[GameManager] Controlling: ", get_controlled_name())
+
+# "human" / "sans": who is played on this PC.
+func local_key() -> String:
+	return "human" if controlled_player == PlayerType.HUMAN else "sans"
 
 func get_controlled_name() -> String:
 	return "Human" if controlled_player == PlayerType.HUMAN else "Sans"
@@ -1423,6 +1465,8 @@ func add_exp(player_key: String, amount: int) -> bool:
 	emit_signal("state_changed")
 	if leveled_up:
 		share_look(player_key)
+		if p["lv"] >= 5 and not secret_jamal and player_key == local_key():
+			unlock_achievement("lv5_" + player_key)
 	return leveled_up
 
 func _apply_level_up_stats(player_key: String) -> void:
@@ -1465,7 +1509,39 @@ func add_gold(player_key: String, amount: int) -> void:
 func record_kill(player_key: String) -> void:
 	if world_state.has(player_key):
 		world_state[player_key]["kills"] = world_state[player_key].get("kills", 0) + 1
+		if player_key == "sans":
+			# he does not want to: every kill weighs on him (Persistence: a little less)
+			var s: Dictionary = world_state["sans"]
+			var add := KILL_STRESS * (0.7 if sans_path == "persistence" else 1.0)
+			s["stress"] = minf(s.get("stress_max", 100.0), s.get("stress", 0.0) + add)
 		emit_signal("state_changed")
+
+
+# ── Sans's breakdown (scripts/story/breakdown.gd) ──
+# When his stress is full he breaks down once and chooses his path:
+#   "persistence" — "I'll carry it": stress grows slower afterwards;
+#   "determination" — "Doesn't matter": his hits are stronger, stamina goes faster.
+# Outside world_state: a rollback does not undo it — Sans remembers.
+signal sans_path_changed()
+const KILL_STRESS := 12.0
+var sans_path := ""
+
+func sans_breakdown_due() -> bool:
+	var s: Dictionary = world_state["sans"]
+	return sans_path == "" and not secret_jamal and float(s.get("stress", 0.0)) >= float(s.get("stress_max", 100.0)) - 0.01
+
+
+func set_sans_path(path: String) -> void:
+	sans_path = path
+	sans_path_changed.emit()
+	if _pvp_online():
+		rpc_sans_path.rpc(path)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_sans_path(path: String) -> void:
+	sans_path = path
+	sans_path_changed.emit()
 
 func is_human_pacifist() -> bool:
 	return world_state["human"].get("kills", 0) == 0
@@ -1522,8 +1598,10 @@ func open_chest(chest_id: String) -> void:
 # ════════════════════════════════════════
 func use_stamina(amount: float) -> void:
 	var s = world_state["sans"]
+	if sans_path == "determination":
+		amount *= 1.25                    # Determination: everything costs him more
 	s["stamina"] = max(0.0, s["stamina"] - amount)
-	s["stress"]  = min(s["stress_max"], s["stress"] + amount * 0.3)
+	s["stress"]  = min(s["stress_max"], s["stress"] + amount * (0.21 if sans_path == "persistence" else 0.3))
 	if s["stamina"] <= 0.0:
 		s["exhausted"] = true
 	emit_signal("state_changed")

@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_data.gd" id="1_data"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/napstablook/battle/napsta_0.png" id="f0"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/napstablook/battle/napsta_1.png" id="f1"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/napstablook/attacks/tear_0.png" id="b0"]
+
+[resource]
+script = ExtResource("1_data")
+name = "Напстаблук"
+max_hp = 88
+attack = 4
+defense = 10
+exp_reward = 20
+gold_reward = 0
+not_a_kill = true
+sans_kills = true
+death_text = "* Напстаблук: ох... ну вот...\n* Напстаблук: я, пожалуй... пойду..."
+death_text_sans = "* Напстаблук: ...ох. так вот как это...\n* Напстаблук: а я думал... призраков нельзя... ...ладно..."
+sprite = ExtResource("f0")
+sprite_frame2 = ExtResource("f1")
+battle_scale = 1.5
+act_options = Array[String](["Check", "Подбодрить", "Пошутить", "Пригрозить"])
+check_description = "Это существо — призрак. Ему очень грустно."
+check_description_sans = "...привет, блуки. прости."
+encounter_text = "Вот идёт Напстаблук."
+speech_quotes = Array[String](["...", "я в порядке, спасибо...", "ох...", "ничего не случилось..."])
+act_texts = {
+"Пошутить": "* Ты пытаешься пошутить.\n* Напстаблук: ...хех. ...нет, не смешно.",
+"Пригрозить": "* Ты грозишь Напстаблуку.\n* Напстаблук: ...это я заслужил..."
+}
+spare_acts = Array[String]([])
+spared_quote = "о... это приятно..."
+sans_meet_text = "* Напстаблук: z z z z z...\n* Напстаблук: ...ох. это ты... я думал, сюда никто не придёт.\n* Санс: . . ."
+bullet_textures = Array[Texture2D]([ExtResource("b0")])
+attack_style = "rain"
+bullet_count = 14

@@ -7,6 +7,9 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/FroggitNPC.tscn" id="mon_froggit"]
 [ext_resource type="PackedScene" path="res://scenes/objects/WhimsunNPC.tscn" id="mon_whimsun"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/NapstablookNPC.tscn" id="napsta"]
+[ext_resource type="Script" path="res://scripts/objects/zzz.gd" id="zzz"]
+
 [sub_resource type="RectangleShape2D" id="DoorShape0"]
 size = Vector2(12, 44)
 
@@ -78,3 +81,10 @@ position = Vector2(1070, 135)
 
 [node name="Whimsun_2" parent="Objects" instance=ExtResource("mon_whimsun")]
 position = Vector2(848, 140)
+
+[node name="Napstablook" parent="Objects" instance=ExtResource("napsta")]
+position = Vector2(470, 125)
+
+[node name="Zzz" type="Node2D" parent="Objects/Napstablook"]
+position = Vector2(10, -34)
+script = ExtResource("zzz")

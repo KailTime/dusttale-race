@@ -37,4 +37,6 @@ static func mood(stamina01: float, stress: float) -> String:
 		return "closed"
 	if stress >= 45.0:
 		return "nopupils"
+	if GameManager.sans_path == "determination":
+		return "red_eye"
 	return "normal"

@@ -292,20 +292,10 @@ func _trigger_battle() -> void:
 			battle_scene.setup(p_stats, enemy_resource)
 
 func _show_refusal_easter_egg() -> void:
-	GameManager.unlock_achievement("why_enter")
 	center_msg_label.text = "* Ну и пошел ты."
 	center_msg_label.visible = true
 	
-	achievement_panel.visible = true
-	achievement_panel.scale = Vector2(0.5, 0.5)
-	var tween = create_tween().set_parallel(true)
-	tween.tween_property(achievement_panel, "scale", Vector2(1.0, 1.0), 0.2).set_trans(Tween.TRANS_BACK)
 	
 	await get_tree().create_timer(3.0).timeout
 	center_msg_label.visible = false
 	
-	var fade_tween = create_tween()
-	fade_tween.tween_property(achievement_panel, "modulate:a", 0.0, 0.5)
-	await fade_tween.finished
-	achievement_panel.visible = false
-	achievement_panel.modulate.a = 1.0

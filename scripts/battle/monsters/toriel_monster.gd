@@ -5,6 +5,10 @@
 # around his SOUL. To spare her, keep choosing MERCY — every try she says something,
 # until she gives in (MERCY_TO_SPARE). No running away from this fight.
 # Against Sans: no mercy (the battle forces an overdrive, set by toriel_home.gd), harder fire.
+# She hates him for his kills.
+# The Human she forgives — unless he killed GENOCIDE_KILLS or more ("monster"): then she
+# understands that, afraid of the new monster in the Ruins (Sans), she never watched the
+# real one that fell here. Against him she does not hold back her fire.
 # All lines are below.
 extends RuinsMonster
 class_name TorielMonster
@@ -12,29 +16,42 @@ class_name TorielMonster
 const MERCY_TO_SPARE := 5
 const LOW_HP := 0.35                     # Human's HP share under which her fire goes around him
 
-const HUMAN_TURNS := [
-	"...",
-	"Ты же знаешь, что там тебя ждёт.",
-	"Не заставляй меня делать тебе больно.",
-	"Иди наверх. Пожалуйста.",
-	"...",
-]
+const GENOCIDE_KILLS := 8              # the Human's kills from which she sees him as the monster
+
+const HUMAN_TURNS := {
+	"pacifist": ["...", "Ты же знаешь, что там тебя ждёт.", "Не заставляй меня делать тебе больно.", "Иди наверх. Пожалуйста.", "..."],
+	"neutral": ["...", "Я не сержусь. Правда.", "Там, за дверью, будет хуже.", "Не заставляй меня делать тебе больно.", "Иди наверх. Пожалуйста."],
+	"monster": ["...", "Я боялась не того монстра.", "Я впустила тебя в свой дом.", "Сколько их было? Ты хотя бы считал?", "..."],
+}
 const SANS_TURNS := [
-	"Я знаю, зачем ты здесь.",
-	"Ты не тронешь ребёнка.",
+	"Я слышала твой голос по телефону. Такой спокойный.",
+	"А потом ты шёл по моим Руинам и оставлял пыль.",
+	"Они выходили к каждому, кто проходил мимо. Даже к тебе.",
+	"Ребёнка ты не получишь.",
 	"Сколько ещё пыли ты принесёшь в мой дом?",
 	"...",
 ]
-const MERCY_LINES := [
-	"...Что ты делаешь?",
-	"Нападай или уходи!",
-	"Почему ты не дерёшься со мной?",
-	"Там, за дверью, тебя убьют. Ты понимаешь это?",
-	"...Хорошо. Если ты так хочешь уйти... иди.",
-]
+const MERCY_LINES := {
+	"pacifist": ["...Что ты делаешь?", "Нападай или уходи!", "Почему ты не дерёшься со мной?", "Там, за дверью, тебя убьют. Ты понимаешь это?", "...Хорошо. Если ты так хочешь уйти... иди."],
+	"neutral": ["...Что ты делаешь?", "Нападай или уходи!", "Почему ты не дерёшься со мной?", "Там, за дверью, тебя убьют. Ты понимаешь это?", "...Хорошо. Если ты так хочешь уйти... иди."],
+	"monster": ["...Нет.", "Я видела пыль. Слова тут не помогут.", "Ты думаешь, я тебе поверю?", "...", "...Уходи. Пока я не передумала."],
+}
+const MONSTER_DEATH := "* Ториэль: Так вот... кого мне надо было бояться...\n* Ториэль: Не его... тебя..."
 
 var _turn := 0
 var _mercy := 0
+
+
+# How Toriel sees the Human: "pacifist" (no kills), "neutral", "monster" (GENOCIDE_KILLS+).
+static func human_tier() -> String:
+	var kills := int(GameManager.world_state["human"].get("kills", 0))
+	if kills <= 0:
+		return "pacifist"
+	return "monster" if kills >= GENOCIDE_KILLS else "neutral"
+
+
+func get_death_text(battle: Node) -> String:
+	return MONSTER_DEATH if battle.is_human and human_tier() == "monster" else ""
 
 
 func handle_act(act_name: String, battle: Node, is_human: bool) -> Dictionary:
@@ -51,14 +68,15 @@ func on_mercy_attempt(_battle: Node, is_human: bool) -> Dictionary:
 	if not is_human:
 		return {}
 	_mercy += 1
-	var line: String = MERCY_LINES[mini(_mercy, MERCY_LINES.size()) - 1]
+	var lines: Array = MERCY_LINES[human_tier()]
+	var line: String = lines[mini(_mercy, lines.size()) - 1]
 	if _mercy >= MERCY_TO_SPARE:
 		is_spareable = true
 	return {"text": "* Ториэль: " + line, "spareable": is_spareable}
 
 
 func get_speech_quote(battle: Node) -> String:
-	var lines: Array = HUMAN_TURNS if battle.is_human else SANS_TURNS
+	var lines: Array = HUMAN_TURNS[human_tier()] if battle.is_human else SANS_TURNS
 	var q: String = lines[mini(_turn, lines.size() - 1)]
 	_turn += 1
 	return q
@@ -67,7 +85,7 @@ func get_speech_quote(battle: Node) -> String:
 # ── fire ──
 func trigger_attack(battle: Node, pattern_index: int, dodge_pos: Vector2, dodge_size: Vector2) -> void:
 	var box := Rect2(dodge_pos, dodge_size)
-	var hard: bool = not battle.is_human
+	var hard: bool = not battle.is_human or human_tier() == "monster"
 	match (pattern_index + _turn) % 3:
 		0: _fire_rain(battle, box, 14 if hard else 10)
 		1: _fire_hands(battle, box, hard)
@@ -75,7 +93,7 @@ func trigger_attack(battle: Node, pattern_index: int, dodge_pos: Vector2, dodge_
 
 
 func _spares_soul(battle: Node) -> bool:
-	return battle.is_human and float(battle.player_hp) / maxf(1.0, battle.player_max_hp) < LOW_HP
+	return battle.is_human and human_tier() != "monster" and float(battle.player_hp) / maxf(1.0, battle.player_max_hp) < LOW_HP
 
 
 func _fire_rain(battle: Node, box: Rect2, n: int) -> void:

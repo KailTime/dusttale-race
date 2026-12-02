@@ -8,7 +8,13 @@
 # Sans cannot spare her (MERCY → forced overdrive, like with the Froggit).
 extends FroggitNPC
 
-const HUMAN_TEXT := "* Ториэль стоит у двери дома.\n* Ториэль: Дитя... Я же просила тебя подождать.\n* (Бой с ней — это уход из Руин. Назад дороги не будет.)"
+# The Human: by how many he killed (TorielMonster.human_tier).
+const HUMAN_TEXT := {
+	"pacifist": "* Ториэль стоит у двери дома.\n* Ториэль: Дитя... Я же просила тебя подождать.",
+	"neutral": "* Ториэль стоит у двери дома.\n* Ториэль: Дитя... Я видела пыль в коридорах.\n* Ториэль: Тебе было страшно. Я знаю. Я не сержусь.",
+	"monster": "* Ториэль стоит у двери дома.\n* Ториэль: ...В Руинах так тихо.\n* Ториэль: Я весь день боялась нового монстра. Следила за ним, ждала его звонка...\n* Ториэль: А настоящее чудовище упало сверху. И я привела его домой.",
+}
+const HUMAN_EXTRA := "\n* (Бой с ней — это уход из Руин. Назад дороги не будет.)"
 const SANS_EXTRA := "\n* (Бой с ней — это уход из Руин. Назад дороги не будет.)"
 const ASK := "* Начать бой?"
 
@@ -47,7 +53,8 @@ func _on_body_entered(body: Node) -> void:
 func _show_step_0() -> void:
 	if is_instance_valid(choice_container):
 		choice_container.visible = false
-	dialog_label.text = (enemy_resource.sans_meet_text + SANS_EXTRA) if current_interactor_key == "sans" else HUMAN_TEXT
+	dialog_label.text = (enemy_resource.sans_meet_text + SANS_EXTRA) if current_interactor_key == "sans" \
+			else HUMAN_TEXT[TorielMonster.human_tier()] + HUMAN_EXTRA
 
 
 func _show_step_1() -> void:

@@ -11,6 +11,10 @@ class_name EnemyData
 ## "Killed", it stays where it was, torn (torn_sprite), and can't be fought again.
 @export var training := false
 @export var torn_sprite: Texture2D
+## "Killed", it does not die — it leaves (Napstablook): no EXP, not a kill, no dust.
+@export var not_a_kill := false
+## ...except by Sans: his magic does kill it (Napstablook is a ghost — bones don't, magic does).
+@export var sans_kills := false
 ## No FLEE in MERCY (bosses).
 @export var no_flee := false
 ## Said when it falls (before the victory text). death_text_sans: when Sans killed it.
@@ -64,3 +68,8 @@ func get_soul_texture() -> Texture2D:
 	if ResourceLoader.exists("res://sprites/enemies/enemy_souls.png"):
 		return load("res://sprites/enemies/enemy_souls.png")
 	return load("res://sprites/general/soul_white.png")
+
+
+## True when this fall is not a death (it just leaves): see not_a_kill / sans_kills.
+func leaves_when_killed_by(killer_key: String) -> bool:
+	return not_a_kill and not (sans_kills and killer_key == "sans")

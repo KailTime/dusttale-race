@@ -8,6 +8,12 @@
 # A spot is a random place on a room's floor (Walls/FloorOutline), away from its walls,
 # doors, things in Objects and obstacles; if the room has SavePointSpawns markers, those
 # are candidates too.
+#
+# Some things placed by hand in a room move a little every round (WANDER): the toy knife,
+# the ribbon, Napstablook (somewhere in the middle of the Ruins).
+# LONELY ones (Napstablook — a mini-boss) are alone in their room: whatever room they are
+# in this round, its other monsters are not there this round ("lonely" rooms). Each round one of their rooms is picked ("" = stays exactly where it was
+# put in the scene), and a random spot on that room's floor.
 class_name RoundLayout
 extends RefCounted
 
@@ -22,6 +28,13 @@ const CHEST_COUNT := 3
 # Things lying around, ITEMS_PER_ZONE in every zone; which ones: ITEM_POOL, shuffled.
 const ITEMS_PER_ZONE := 2
 const ITEM_POOL := ["marked_map", "old_photo", "candy", "candy", "heal_small", "heal_small", "hotdog", "ketchup"]
+# node in its room → the rooms it may be moved to ("" = stays where it lies in the scene)
+const WANDER := {
+	"Room_41/Objects/Pickup_Knife": ["", "Room_41", "Room_41", "Room_40", "Room_36"],
+	"Room_14/Objects/Pickup_Ribbon": ["", "Room_14", "Room_14", "Room_13", "Room_15"],
+	"Room_10/Objects/Napstablook": ["", "Room_11", "Room_13", "Room_15", "Room_16", "Room_17", "Room_18", "Room_19"],
+}
+const LONELY := ["Room_10/Objects/Napstablook"]
 const ITEM_GAP := 50.0          # px between two things placed in the same room
 const WALL_MARGIN := 22.0       # px from the floor's edge
 const DOOR_MARGIN := 60.0
@@ -29,11 +42,13 @@ const OBJECT_MARGIN := 40.0
 const TRIES := 200
 
 
-# -> {"savepoints": [[room, Vector2], ...], "chests": [...], "items": [[room, Vector2, item_id], ...]}
+# -> {"savepoints": [[room, Vector2], ...], "chests": [...], "items": [[room, Vector2, item_id], ...],
+#     "moved": {"<room>/<path of the node>": [room, Vector2]},   (WANDER things that moved)
+#     "lonely": [room, ...]}                                    (no other monsters there)
 static func build(seed: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
-	var out := {"savepoints": [], "chests": [], "items": []}
+	var out := {"savepoints": [], "chests": [], "items": [], "moved": {}, "lonely": []}
 	var used := {}                                     # room -> true: one thing per room
 	for zone in ZONES:
 		var spot := _spot_in_zone(zone, rng, used)
@@ -51,6 +66,17 @@ static func build(seed: int) -> Dictionary:
 	var near := {}                                     # room -> [points already used]
 	for spot in out["savepoints"] + out["chests"]:
 		near.get_or_add(spot[0], []).append(spot[1])
+	for id in WANDER:
+		var rooms: Array = WANDER[id]
+		var to: String = rooms[rng.randi() % rooms.size()]
+		if to == "":
+			continue
+		var pos = _spot_in_room(to, rng, near.get(to, []))
+		if pos != null:
+			near.get_or_add(to, []).append(pos)
+			out["moved"][id] = [to, pos]
+	for id in LONELY:
+		out["lonely"].append(out["moved"][id][0] if out["moved"].has(id) else String(id).get_slice("/", 0))
 	for zone in ZONES:
 		for k in ITEMS_PER_ZONE:
 			if pool.is_empty():

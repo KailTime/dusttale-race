@@ -1275,8 +1275,14 @@ func _idle_face_tick(delta: float) -> void:
 		flash_sans_face(SansFaces.IDLE_LOOKS.pick_random(), 0.7)
 
 
+func _sans_path_thought_on_attack() -> void:
+	if GameManager.sans_path == "persistence":
+		SansThoughts.say("прости.", 2.0)
+
+
 func _execute_sans_fight_bones() -> void:
 	flash_sans_face("blue_eye", 2.5)
+	_sans_path_thought_on_attack()
 	for lbl in sub_labels: lbl.visible = false
 	soul_node.visible = false
 	flavor_label.visible = false
@@ -1390,6 +1396,7 @@ const SANS_BLASTER_TICK_GAP := 0.08
 
 func _execute_sans_gaster_blaster() -> void:
 	flash_sans_face("blue_eye", 2.5)
+	_sans_path_thought_on_attack()
 	if sans_stamina < 12.5:
 		_show_dialogue_result("* Недостаточно сил для призыва Бластера!\n* (Нужно минимум 12.5 стамины)")
 		return
@@ -1753,8 +1760,9 @@ func _sans_hit() -> void:
 	if enemy_hp <= 0:
 		return
 	var before = enemy_hp
-	enemy_hp = max(0, enemy_hp - 1)
-	_show_floating_text("1", SANS_HIT_COLOR, Vector2(randf_range(-55, 45), randf_range(-25, 20)))
+	var dmg := 2 if GameManager.sans_path == "determination" else 1   # Determination: harder hits
+	enemy_hp = max(0, enemy_hp - dmg)
+	_show_floating_text(str(dmg), SANS_HIT_COLOR, Vector2(randf_range(-55, 45), randf_range(-25, 20)))
 	_show_enemy_hp_bar(before, enemy_hp)
 	_shake_enemy()
 
@@ -1906,6 +1914,11 @@ func _start_enemy_turn() -> void:
 		_start_pvp_round(_enemy_key())
 		return
 	current_phase = BattlePhase.ENEMY_SPEECH
+	# a monster may do something of its own first (Napstablook tries to flee from Sans)
+	if active_monster and active_monster.has_method("before_turn"):
+		await active_monster.before_turn(self)
+		if enemy_hp <= 0 or current_phase != BattlePhase.ENEMY_SPEECH:
+			return
 	flavor_label.visible = false
 	
 	# Speech Bubble Quote
@@ -2241,11 +2254,25 @@ func _win_battle() -> void:
 	var last_words := ""
 	if enemy_data:
 		last_words = enemy_data.death_text_sans if (not is_human and enemy_data.death_text_sans != "") else enemy_data.death_text
+	if active_monster and active_monster.has_method("get_death_text"):
+		var own: String = active_monster.get_death_text(self)    # (Toriel: depends on who you are)
+		if own != "":
+			last_words = own
 	if last_words != "":
 		flavor_label.text = last_words
 		await get_tree().create_timer(3.0).timeout
 
+	if enemy_data and enemy_data.leaves_when_killed_by(player_key):
+		# he just leaves: no EXP, no gold, not a kill
+		flavor_label.text = "* %s исчезает." % enemy_data.name
+		var tw_n = create_tween()
+		tw_n.tween_property(enemy_sprite, "modulate:a", 0.0, 1.0)
+		await get_tree().create_timer(1.8).timeout
+		_finish_battle_with_outcome("win")
+		return
 	flash_sans_face("serious", 3.0)
+	if not is_human and GameManager.sans_path == "determination":
+		SansThoughts.say(["следующий.", "не трать моё время."].pick_random(), 2.5)
 	var exp_g = enemy_data.exp_reward if enemy_data else 20
 	var gold_g = enemy_data.gold_reward if enemy_data else 10
 	if foes.size() > 1:

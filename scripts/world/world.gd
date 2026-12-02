@@ -62,6 +62,12 @@ func _ready() -> void:
 
 	_build_admin_label()
 	GameManager.round_over.connect(_on_round_over)
+	if not GameManager.secret_jamal:
+		GameManager.unlock_achievement("start_" + GameManager.local_key())
+	# Sans's breakdown waits for his stress to fill up (scripts/story/breakdown.gd)
+	var breakdown = preload("res://scripts/story/breakdown.gd").new()
+	breakdown.name = "Breakdown"
+	add_child(breakdown)
 
 	# This round's save points and chests: the same for both players (one seed from the host).
 	if GameManager.round_seed == 0:
@@ -247,6 +253,15 @@ func _turn_to_dust(monster: Node) -> void:
 	if _is_training(monster):
 		_tear(monster)
 		return
+	var data = monster.get("enemy_resource")
+	var fell: Dictionary = GameManager.world_state["monsters"].get(monster_id_of(monster), {})
+	if data != null and data.leaves_when_killed_by(fell.get("killer", "")):
+		# he left: no dust, just gone
+		monster.remove_from_group("enemies")
+		var tw := monster.create_tween()
+		tw.tween_property(monster, "modulate:a", 0.0, 0.6)
+		tw.tween_callback(monster.queue_free)
+		return
 	var dust = DUST_PILE.new()
 	dust.name = "Dust_" + monster.name
 	dust.position = monster.position
@@ -431,6 +446,27 @@ func _add_round_things(room: Node, room_id: String) -> void:
 	var parent: Node = room.get_node_or_null("Objects")
 	if parent == null:
 		parent = room
+	# the knife, the ribbon, Napstablook move a little every round (RoundLayout.WANDER)
+	var moved: Dictionary = round_layout.get("moved", {})
+	for id in moved:
+		var to: Array = moved[id]
+		var from_room: String = id.get_slice("/", 0)
+		if from_room == room_id:
+			var orig = room.get_node_or_null(id.substr(from_room.length() + 1))
+			if orig:
+				if to[0] == room_id:
+					orig.position = to[1]
+				else:
+					orig.get_parent().remove_child(orig)
+					orig.queue_free()
+		elif to[0] == room_id:
+			var thing := _take_from_home(id)
+			if thing:
+				thing.position = to[1]
+				parent.add_child(thing)
+	# a mini-boss's room: nobody else this round (RoundLayout.LONELY)
+	if room_id in round_layout.get("lonely", []):
+		_clear_lonely_room(parent)
 	for i in round_layout["savepoints"].size():
 		var sp: Array = round_layout["savepoints"][i]
 		if sp[0] == room_id:
@@ -456,6 +492,44 @@ func _add_round_things(room: Node, room_id: String) -> void:
 			pickup.position = it[1]
 			parent.add_child(pickup)
 
+func _clear_lonely_room(node: Node) -> void:
+	var keep := []
+	for id in RoundLayout.LONELY:
+		keep.append(String(id).get_file())
+	for child in node.get_children():
+		if child.is_in_group("enemies") and not child.name in keep and not _is_training(child) \
+				and not child.has_method("is_story_npc"):
+			child.remove_from_group("enemies")
+			child.get_parent().remove_child(child)
+			child.queue_free()
+		else:
+			_clear_lonely_room(child)
+
+
+# A WANDER thing, taken out of a fresh copy of its home room (with everything set on it
+# there, and its children — Napstablook's z's). A pickup keeps its home id: taken is taken.
+func _take_from_home(id: String) -> Node:
+	var room_name := id.get_slice("/", 0)
+	var path := "res://scenes/rooms/%s.tscn" % room_name
+	if not ResourceLoader.exists(path):
+		return null
+	var room: Node = (load(path) as PackedScene).instantiate()
+	var node = room.get_node_or_null(id.substr(room_name.length() + 1))
+	if node:
+		if "pickup_id" in node and node.pickup_id == "":
+			node.pickup_id = room_name + "/" + node.name
+		node.get_parent().remove_child(node)
+		_drop_owner(node)
+	room.free()
+	return node
+
+
+func _drop_owner(n: Node) -> void:
+	n.owner = null
+	for c in n.get_children():
+		_drop_owner(c)
+
+
 func _collect_chest_items(node: Node) -> void:
 	for child in node.get_children():
 		if "starting_items" in child and "chest_id" in child:
@@ -465,14 +539,18 @@ func _collect_chest_items(node: Node) -> void:
 
 func _collect_monsters(room: Node, node: Node, room_id: String) -> void:
 	for child in node.get_children():
-		if child.is_in_group("enemies") and not _is_training(child) and not child.has_method("is_story_npc"):
+		if child.is_in_group("enemies") and not _is_training(child) and not child.has_method("is_story_npc") \
+				and not (child.get("enemy_resource") != null and child.enemy_resource.not_a_kill):
 			_location_monsters.append("%s/%s" % [room_id, room.get_path_to(child)])
 		_collect_monsters(room, child, room_id)
 
 
 func monsters_left() -> int:
 	var left := 0
+	var lonely: Array = round_layout.get("lonely", [])
 	for id in location_monster_ids():
+		if String(id).get_slice("/", 0) in lonely:
+			continue                                   # not there this round
 		if not GameManager.is_monster_dead(id):
 			left += 1
 	return left
