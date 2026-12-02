@@ -60,7 +60,7 @@ var credits_text: String = """
 
 
 [font_size=20][color=#ffffff]Созидатель и Автор:[/color]
-[color=#ff55ff]Азамат[/color][/font_size]
+[color=#ff55ff]Kail[/color][/font_size]
 
 
 [font_size=20][color=#ffffff]Спасибо ИИшкам:[/color]

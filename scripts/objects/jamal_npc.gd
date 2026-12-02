@@ -287,7 +287,7 @@ func _trigger_battle() -> void:
 		)
 		
 		if battle_scene.has_method("setup"):
-			var p_name = GameManager.world_state["human"].get("name", "Азамат")
+			var p_name = GameManager.world_state["human"].get("name", "Kail")
 			var p_stats = {"name": p_name, "hp": 50, "max_hp": 50, "lv": 5, "atk": 4}
 			battle_scene.setup(p_stats, enemy_resource)
 

@@ -550,7 +550,7 @@ func _type_char(ch: String) -> void:
 
 func _finish_name() -> void:
 	if player_name.strip_edges() == "":
-		player_name = "Азамат" if mode != "join" else "Sans"
+		player_name = "Kail" if mode != "join" else "Sans"
 	_build_ready()
 
 func _skip_empty() -> void:

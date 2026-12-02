@@ -386,7 +386,7 @@ func _settings_input(event: InputEventKey) -> void:
 # Texts in CAPS_WITH_UNDERSCORES are keys of localization/ui.csv; the rest is shown as is.
 const CREDITS := [
 	["title", "CR_TITLE"], ["t", "CR_TAGLINE"], ["gap", ""],
-	["h", "CR_GAME"], ["t", "AzaKail"], ["s", "CR_GAME_BY"], ["gap", ""],
+	["h", "CR_GAME"], ["t", "Kail"], ["s", "CR_GAME_BY"], ["gap", ""],
 	["h", "CR_UNDERTALE"], ["t", "Toby Fox"], ["s", "CR_UNDERTALE_TEXT"], ["gap", ""],
 	["h", "CR_SPRITES"], ["t", "UNDERTALE Organized Sprite Archive"], ["t", "The Spriters Resource"], ["gap", ""],
 	["h", "CR_INSPIRED"], ["t", "Dusttale AU"], ["gap", ""],
